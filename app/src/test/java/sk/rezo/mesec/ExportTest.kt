@@ -36,6 +36,7 @@ class ExportTest {
         val t = json.getJSONArray("transactions")
         assertEquals("2026-12-05", t.getJSONObject(0).getString("date"))
         assertEquals("SECURITY", t.getJSONObject(0).getString("group"))
+        assertEquals("INSURANCE", t.getJSONObject(0).getString("section"))
         assertEquals(3L, t.getJSONObject(0).getLong("recurringId"))
         assertEquals("income", t.getJSONObject(1).getString("type"))
         assertTrue(t.getJSONObject(1).isNull("group"))

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Malá ikona notifikácie: mešec z ikony appky, orezaný na 24 dp (systém použije len priehľadnosť). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group
+        android:translateX="-25"
+        android:translateY="-30">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M42,32L48,38L54,32L60,38L66,32L63,45H45Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M45,52C33,60 29,70 31,77C33,84 41,86 54,86C67,86 75,84 77,77C79,70 75,60 63,52Z" />
+    </group>
+</vector>

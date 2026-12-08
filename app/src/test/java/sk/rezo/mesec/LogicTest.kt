@@ -10,6 +10,7 @@ import sk.rezo.mesec.data.CsvLabels
 import sk.rezo.mesec.data.Group
 import sk.rezo.mesec.data.Recurring
 import sk.rezo.mesec.data.Txn
+import sk.rezo.mesec.data.UsageMode
 import sk.rezo.mesec.data.categoryTotals
 import sk.rezo.mesec.data.dueMonths
 import sk.rezo.mesec.data.index
@@ -19,6 +20,7 @@ import sk.rezo.mesec.data.summarize
 import sk.rezo.mesec.data.target
 import sk.rezo.mesec.data.toCsv
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.YearMonth
 
 class LogicTest {
@@ -98,14 +100,26 @@ class LogicTest {
         val totals = categoryTotals(sample)
         assertEquals(listOf(Category.MORTGAGE, Category.FOOD, Category.INVESTING), totals.map { it.category })
         assertEquals(2, totals[1].count)
+        // Odvody z podnikania sú výdavok, ale mimo plánu 10/20/30/40.
+        val withLevy = summarize(sample + Txn(6, 50000, Category.SOCIAL_LEVY, day))
+        assertEquals(170000L, withLevy.expenses)
+        assertEquals(120000L, withLevy.byGroup.values.sum())
+    }
+
+    @Test fun reminderTimes() {
+        val evening = LocalDateTime.of(2026, 12, 8, 21, 0)
+        assertEquals(LocalDateTime.of(2026, 12, 9, 20, 0), Reminders.next(UsageMode.DAILY, evening))
+        assertEquals(LocalDateTime.of(2026, 12, 8, 20, 0), Reminders.next(UsageMode.DAILY, evening.withHour(9)))
+        assertEquals(LocalDateTime.of(2027, 6, 8, 18, 0), Reminders.next(UsageMode.HALF_YEAR, evening))
+        assertEquals(LocalDateTime.of(2027, 12, 8, 18, 0), Reminders.next(UsageMode.YEARLY, evening))
     }
 
     @Test fun csvForSlovakExcel() {
-        val csv = toCsv(sample, CsvLabels({ it.name }, { it.name }, "Príjem", "Výdavok", "Príjmy"))
+        val csv = toCsv(sample, CsvLabels({ it.name }, { it.name }, "Príjem", "Výdavok"))
         assertTrue(csv.startsWith(0xFEFF.toChar() + "Dátum;"))
         val lines = csv.split("\r\n")
-        assertEquals("1.12.2026;Príjem;Príjmy;SALARY;2000,00;", lines[1])
-        assertEquals("1.12.2026;Výdavok;SPENDING;FOOD;-100,00;\"trh; \"\"bio\"\"\"", lines[3])
+        assertEquals("1.12.2026;Príjem;INCOME;SALARY;2000,00;", lines[1])
+        assertEquals("1.12.2026;Výdavok;ESSENTIALS;FOOD;-100,00;\"trh; \"\"bio\"\"\"", lines[3])
     }
 
     @Test fun recurringOccurrences() {

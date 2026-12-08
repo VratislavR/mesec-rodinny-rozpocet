@@ -45,7 +45,7 @@ class ScreenshotTest {
         Txn(6, 12000, Category.HOUSING, month.atDay(6).toEpochDay(), "energie"),
         Txn(7, 6500, Category.EATING_OUT, month.atDay(7).toEpochDay()),
         Txn(8, 9000, Category.KIDS, month.atDay(7).toEpochDay(), "krúžky"),
-        Txn(9, 30000, Category.RESERVE, month.atDay(8).toEpochDay()),
+        Txn(9, 30000, Category.SAVING, month.atDay(8).toEpochDay()),
     )
     private val plan = PlanState(incomeCents = 210000, reserveCents = 650000, onboarded = true)
 

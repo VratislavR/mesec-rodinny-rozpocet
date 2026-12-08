@@ -82,6 +82,7 @@ import sk.rezo.mesec.data.MonthSummary
 import sk.rezo.mesec.data.PlanState
 import sk.rezo.mesec.data.RESERVE_MONTHS
 import sk.rezo.mesec.data.SK
+import sk.rezo.mesec.data.Section
 import sk.rezo.mesec.data.Txn
 import sk.rezo.mesec.data.categoryTotals
 import sk.rezo.mesec.data.formatEur
@@ -418,13 +419,19 @@ fun EditScreen(onDone: () -> Unit) {
                 isError = vm.showErrors && !vm.amountValid,
                 supportingText = if (vm.showErrors && !vm.amountValid) stringResource(R.string.amount_error) else null,
             )
+            OutlinedTextField(
+                value = vm.note,
+                onValueChange = { vm.note = it },
+                label = { Text(stringResource(if (vm.income) R.string.note_income else R.string.note_expense)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
             SectionTitle(stringResource(R.string.category))
             if (vm.income) {
                 CategoryChips(Category.entries.filter { it.isIncome }, vm.category) { vm.category = it }
             } else {
-                Group.entries.forEach { g ->
-                    Text(stringResource(g.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    CategoryChips(Category.entries.filter { it.group == g }, vm.category) { vm.category = it }
+                Section.entries.filter { it != Section.INCOME }.forEach { s ->
+                    Text(stringResource(s.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    CategoryChips(Category.entries.filter { it.section == s }, vm.category) { vm.category = it }
                 }
             }
             SectionTitle(stringResource(R.string.date))
@@ -432,12 +439,6 @@ fun EditScreen(onDone: () -> Unit) {
                 Icon(Icons.Filled.DateRange, contentDescription = null)
                 Text(fullDay(vm.day), Modifier.padding(start = Spacing.s))
             }
-            OutlinedTextField(
-                value = vm.note,
-                onValueChange = { vm.note = it },
-                label = { Text(stringResource(R.string.note)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
             if (vm.id == 0L) {
                 Row(
                     Modifier.fillMaxWidth().clickable(role = Role.Switch) { vm.repeat = !vm.repeat }.padding(vertical = Spacing.s),

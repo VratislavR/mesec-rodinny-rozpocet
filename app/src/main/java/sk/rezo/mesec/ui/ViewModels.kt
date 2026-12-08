@@ -92,10 +92,9 @@ class MainViewModel(private val repo: Repository) : ViewModel() {
 
 private fun csvLabels(c: Context) = CsvLabels(
     category = { c.getString(it.label) },
-    group = { c.getString(it.label) },
+    section = { c.getString(it.label) },
     income = c.getString(R.string.type_income),
     expense = c.getString(R.string.type_expense),
-    incomeGroup = c.getString(R.string.income),
 )
 
 private fun reportLabels(c: Context, month: YearMonth) = ReportLabels(

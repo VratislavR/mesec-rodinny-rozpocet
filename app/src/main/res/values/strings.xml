@@ -16,45 +16,62 @@
     <string name="keep">Ponechať</string>
 
     <!-- Skupiny pravidla 10/20/30/40 -->
-    <string name="group_invest">Investície a dlhodobé úspory</string>
-    <string name="group_security">Rezerva a zabezpečenie príjmu</string>
+    <string name="group_invest">Sporenie a investovanie</string>
+    <string name="group_security">Poistenie a zabezpečenie príjmu</string>
     <string name="group_loans">Úvery a hypotéky</string>
-    <string name="group_spending">Bežné výdavky</string>
+    <string name="group_spending">Bežné výdavky a životný štýl</string>
 
     <!-- Kategórie podľa šablóny rodinného rozpočtu -->
     <string name="cat_salary">Mzda</string>
-    <string name="cat_business">Podnikanie</string>
-    <string name="cat_benefits">Dávky a prídavky</string>
+    <string name="cat_business">Príjem z podnikania</string>
+    <string name="cat_benefits">Iné dávky</string>
     <string name="cat_rent_income">Príjem z prenájmu</string>
-    <string name="cat_invest_income">Výnosy z investícií</string>
+    <string name="cat_invest_income">Výnos z investícií</string>
     <string name="cat_other_income">Iný príjem</string>
-    <string name="cat_investing">Investovanie</string>
-    <string name="cat_goals">Sporenie na ciele</string>
-    <string name="cat_reserve">Finančná rezerva</string>
+    <string name="cat_child_benefit">Prídavky na deti</string>
+    <string name="cat_pension">Dôchodok (starobný, invalidný a pod.)</string>
+    <string name="cat_parental">Materská a rodičovská</string>
+    <string name="cat_investing">Investícia</string>
     <string name="cat_life_insurance">Životné poistenie</string>
-    <string name="cat_insurance">Ostatné poistenie</string>
-    <string name="cat_taxes">Dane a odvody</string>
+    <string name="cat_insurance">Iné poistenie</string>
+    <string name="cat_taxes">Daň / preddavky na daň</string>
     <string name="cat_mortgage">Hypotéka</string>
     <string name="cat_consumer_loan">Spotrebný úver</string>
-    <string name="cat_car_loan">Lízing a úver na auto</string>
-    <string name="cat_credit_card">Kreditná karta</string>
+    <string name="cat_car_loan">Úver na auto</string>
+    <string name="cat_credit_card">Kreditná karta / povolené prečerpanie</string>
     <string name="cat_other_loan">Iný úver</string>
     <string name="cat_housing">Bývanie a energie</string>
-    <string name="cat_food">Potraviny a drogéria</string>
+    <string name="cat_food">Potraviny</string>
     <string name="cat_transport">Doprava a auto</string>
     <string name="cat_kids">Deti</string>
     <string name="cat_health">Zdravie a lieky</string>
     <string name="cat_phone">Telefón a internet</string>
     <string name="cat_eating_out">Reštaurácie a kávičky</string>
     <string name="cat_subscriptions">Predplatné</string>
-    <string name="cat_hobbies">Záľuby a voľný čas</string>
-    <string name="cat_self_care">Starostlivosť o seba</string>
+    <string name="cat_hobbies">Zábava a voľný čas</string>
+    <string name="cat_self_care">Starostlivosť o seba (kozmetika a pod.)</string>
     <string name="cat_clothes">Oblečenie</string>
     <string name="cat_gifts">Darčeky</string>
     <string name="cat_pets">Domáce zvieratá</string>
     <string name="cat_travel">Dovolenky a výlety</string>
-    <string name="cat_business_costs">Výdavky na podnikanie</string>
+    <string name="cat_business_costs">Iné náklady na podnikanie</string>
     <string name="cat_other">Iné výdavky</string>
+    <string name="cat_saving">Sporenie</string>
+    <string name="cat_car_insurance">Poistenie auta</string>
+    <string name="cat_home_insurance">Poistenie nehnuteľnosti</string>
+    <string name="cat_leasing">Leasing</string>
+    <string name="cat_drugstore">Drogéria</string>
+    <string name="cat_other_lifestyle">Iné výdavky na životný štýl</string>
+    <string name="cat_health_levy">Zdravotné odvody</string>
+    <string name="cat_social_levy">Sociálne odvody</string>
+
+    <!-- Sekcie kategórií výdavkov -->
+    <string name="section_saving">Sporenie a investovanie</string>
+    <string name="section_insurance">Poistenie a zabezpečenie príjmu</string>
+    <string name="section_loans">Úvery a hypotéky</string>
+    <string name="section_essentials">Bežné výdavky</string>
+    <string name="section_lifestyle">Výdavky na životný štýl</string>
+    <string name="section_business">Výdavky na podnikanie</string>
 
     <!-- Prehľad -->
     <string name="home_tagline">Pokoj vo financiách sa dá naplánovať.</string>
@@ -67,7 +84,7 @@
     <string name="income_categories">Príjmy podľa zdroja</string>
     <string name="categories_empty">Graf sa ukáže po prvom výdavku v tomto mesiaci.</string>
     <string name="plan_title">Plán 10/20/30/40</string>
-    <string name="plan_empty">Zadajte čistý mesačný príjem domácnosti a appka ho rozdelí na investície, rezervu, úvery a bežné výdavky.</string>
+    <string name="plan_empty">Zadajte čistý mesačný príjem domácnosti a appka ho rozdelí na sporenie, poistenie, úvery a bežné výdavky.</string>
     <string name="plan_set">Zadať príjem</string>
     <string name="plan_base_actual">Počítané zo skutočných príjmov %1$s.</string>
     <string name="plan_base_planned">Počítané z plánovaného príjmu %1$s.</string>
@@ -104,9 +121,10 @@
     <string name="amount_error">Zadajte sumu väčšiu ako 0 €.</string>
     <string name="category">Kategória</string>
     <string name="date">Dátum</string>
-    <string name="note">Poznámka (nepovinné)</string>
     <string name="repeat_monthly">Opakovať každý mesiac</string>
     <string name="repeat_hint">Napríklad poistka, hypotéka alebo investícia. Appka ju zapíše každý mesiac v rovnaký deň.</string>
+    <string name="note_expense">Pomenujte si svoj výdavok (voliteľné)</string>
+    <string name="note_income">Pomenujte si svoj príjem (voliteľné)</string>
 
     <!-- Opakované platby -->
     <string name="recurring_title">Opakované platby</string>
@@ -326,7 +344,21 @@
 
     <!-- Nastavenia a export -->
     <string name="plan_household">Plán domácnosti</string>
-    <string name="f_household_income">Čistý mesačný príjem domácnosti</string>
+    <string name="f_household_income">Príjem domácnosti</string>
+    <string name="f_household_income_hint">Jednotlivca alebo celej rodiny, čistý mesačne</string>
+    <string name="reminders_title">Pripomienky</string>
+    <string name="reminders_body">Appka vyzerá vždy rovnako. Vyberte si, ako často vám má pripomenúť rozpočet.</string>
+    <string name="mode_daily_title">Chcem pravidelne sledovať svoje financie</string>
+    <string name="mode_daily_body">Každý večer vám pripomenieme zapísať si výdavky.</string>
+    <string name="mode_half_title">Chcem si raz za čas skontrolovať financie</string>
+    <string name="mode_half_body">Raz za pol roka vám pripomenieme urobiť si prehľad.</string>
+    <string name="mode_yearly_title">Chcem appku používať len príležitostne</string>
+    <string name="mode_yearly_body">Raz ročne vám pripomenieme prehľad financií.</string>
+    <string name="channel_reminders">Pripomienky rozpočtu</string>
+    <string name="notif_daily_title">Zapíšte si dnešné výdavky</string>
+    <string name="notif_daily_text">Stačí minúta a budete mať prehľad.</string>
+    <string name="notif_review_title">Čas na prehľad financií</string>
+    <string name="notif_review_text">Pozrite sa, ako sa darí vášmu rozpočtu.</string>
     <string name="f_reserve">Aktuálna finančná rezerva</string>
     <string name="plan_save">Uložiť plán</string>
     <string name="plan_saved">Plán je uložený.</string>
@@ -348,14 +380,16 @@
     <!-- Sprievodca -->
     <string name="ob_step">Krok %1$d z %2$d</string>
     <string name="ob_title_1">Vitajte v Mešci</string>
-    <string name="ob_title_2">Koľko domácnosti mesačne príde?</string>
+    <string name="ob_title_mode">Ako chcete appku používať?</string>
+    <string name="ob_mode_body">Nie každý chce zapisovať každý výdavok. Vyberte si, čo vám vyhovuje. Mení sa len to, ako často vám pripomenieme rozpočet, a zmeníte to kedykoľvek v Nastaveniach.</string>
+    <string name="ob_title_2">Koľko vám mesačne príde?</string>
     <string name="ob_title_3">Plán a rezerva</string>
     <string name="ob_intro">Rodinný rozpočet podľa metódy finančnej špecialistky Anity Klimkovej.</string>
     <string name="ob_point_1">Zapisujte príjmy a výdavky do kategórií.</string>
     <string name="ob_point_2">Uvidíte, či sa držíte pravidla 10/20/30/40.</string>
     <string name="ob_point_3">Poistku, hypotéku či investíciu zadáte raz a appka ju zapíše každý mesiac.</string>
     <string name="ob_point_4">Kalkulačky pre bývanie, auto, finančné zdravie a FIRE.</string>
-    <string name="ob_income_body">Spočítajte mzdy, príjmy z podnikania, prídavky a prenájom. Neskôr to zmeníte v Nastaveniach.</string>
+    <string name="ob_income_body">Môžete zadať svoj vlastný čistý príjem alebo súčet príjmov všetkých členov domácnosti. Netreba zakladať viac profilov. Neskôr to zmeníte v Nastaveniach.</string>
     <string name="ob_reserve_body">Rezerva by mala pokryť aspoň 6 mesiacov výdavkov. Koľko máte teraz odložené?</string>
     <string name="ob_skip">Preskočiť</string>
     <string name="ob_start">Začať</string>

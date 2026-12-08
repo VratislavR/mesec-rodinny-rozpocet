@@ -1,6 +1,8 @@
 package sk.rezo.mesec.ui
 
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +16,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -27,6 +31,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -45,12 +50,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import sk.rezo.mesec.R
 import sk.rezo.mesec.data.Group
 import sk.rezo.mesec.data.PlanState
 import sk.rezo.mesec.data.Recurring
+import sk.rezo.mesec.data.UsageMode
 import sk.rezo.mesec.data.centsToInput
 import sk.rezo.mesec.data.formatEur
 import sk.rezo.mesec.data.parseCents
@@ -94,6 +101,7 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
     var reserve by rememberSaveable(plan.reserveCents) { mutableStateOf(centsToInput(plan.reserveCents)) }
     var stopping by remember { mutableStateOf<Recurring?>(null) }
     val saved = stringResource(R.string.plan_saved)
+    val askNotifications = rememberAskNotifications()
 
     Scaffold(
         topBar = { MesecTopBar(stringResource(R.string.tab_settings)) },
@@ -105,12 +113,19 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
             InfoCard(stringResource(R.string.plan_household)) {
-                NumberField(income, { income = it }, stringResource(R.string.f_household_income))
+                IncomeField(income) { income = it }
                 NumberField(reserve, { reserve = it }, stringResource(R.string.f_reserve))
                 Button(onClick = {
                     vm.savePlan(plan.copy(incomeCents = parseCents(income) ?: 0, reserveCents = parseCents(reserve) ?: 0))
                     scope.launch { snackbar.showSnackbar(saved) }
                 }) { Text(stringResource(R.string.plan_save)) }
+            }
+            InfoCard(stringResource(R.string.reminders_title)) {
+                Text(stringResource(R.string.reminders_body), style = MaterialTheme.typography.bodyMedium)
+                ModeChooser(plan.mode) {
+                    vm.savePlan(plan.copy(mode = it))
+                    askNotifications()
+                }
             }
             InfoCard(stringResource(R.string.recurring_title)) {
                 if (recurring.isEmpty()) {
@@ -160,18 +175,53 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
     }
 }
 
-// ---------- Sprievodca (3 kroky) ----------
+/** Príjem jednotlivca alebo celej rodiny: netreba zakladať viac profilov. */
+@Composable
+private fun IncomeField(value: String, onValueChange: (String) -> Unit) =
+    NumberField(value, onValueChange, stringResource(R.string.f_household_income), supportingText = stringResource(R.string.f_household_income_hint))
 
-private const val STEPS = 3
+/** Spôsob používania: appka vyzerá rovnako, mení sa len frekvencia pripomienok. */
+@Composable
+private fun ModeChooser(selected: UsageMode?, onSelect: (UsageMode) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        UsageMode.entries.forEach { m ->
+            Row(
+                Modifier.fillMaxWidth()
+                    .selectable(selected = m == selected, onClick = { onSelect(m) }, role = Role.RadioButton)
+                    .padding(vertical = Spacing.s),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            ) {
+                RadioButton(selected = m == selected, onClick = null)
+                Column {
+                    Text(stringResource(m.title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(m.body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** Android 13+ pýta povolenie notifikácií až pri výbere pripomienok; ak je už udelené, nič sa nezobrazí. */
+@Composable
+private fun rememberAskNotifications(): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    return { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+}
+
+// ---------- Sprievodca (4 kroky) ----------
+
+private const val STEPS = 4
 
 @Composable
 fun OnboardingScreen(initial: PlanState, onFinish: (PlanState) -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(0) }
+    var mode by rememberSaveable { mutableStateOf(initial.mode) }
     var income by rememberSaveable { mutableStateOf(if (initial.incomeCents > 0) centsToInput(initial.incomeCents) else "") }
     var reserve by rememberSaveable { mutableStateOf(if (initial.reserveCents > 0) centsToInput(initial.reserveCents) else "") }
-    fun plan() = initial.copy(incomeCents = parseCents(income) ?: 0, reserveCents = parseCents(reserve) ?: 0)
+    fun plan() = initial.copy(incomeCents = parseCents(income) ?: 0, reserveCents = parseCents(reserve) ?: 0, mode = mode)
     val brand = MesecTheme.brand
-    val titles = listOf(R.string.ob_title_1, R.string.ob_title_2, R.string.ob_title_3)
+    val askNotifications = rememberAskNotifications()
+    val titles = listOf(R.string.ob_title_1, R.string.ob_title_mode, R.string.ob_title_2, R.string.ob_title_3)
 
     Scaffold(contentWindowInsets = WindowInsets(0)) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().imePadding()) {
@@ -200,8 +250,12 @@ fun OnboardingScreen(initial: PlanState, onFinish: (PlanState) -> Unit) {
                         }
                     }
                     1 -> {
+                        Text(stringResource(R.string.ob_mode_body), style = MaterialTheme.typography.bodyLarge)
+                        ModeChooser(mode) { mode = it }
+                    }
+                    2 -> {
                         Text(stringResource(R.string.ob_income_body), style = MaterialTheme.typography.bodyLarge)
-                        NumberField(income, { income = it }, stringResource(R.string.f_household_income))
+                        IncomeField(income) { income = it }
                     }
                     else -> {
                         val base = plan().incomeCents
@@ -227,7 +281,13 @@ fun OnboardingScreen(initial: PlanState, onFinish: (PlanState) -> Unit) {
                     TextButton(onClick = { step-- }) { Text(stringResource(R.string.back)) }
                 }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = { if (step < STEPS - 1) step++ else onFinish(plan()) }) {
+                Button(
+                    onClick = {
+                        if (step == 1) askNotifications()
+                        if (step < STEPS - 1) step++ else onFinish(plan())
+                    },
+                    enabled = step != 1 || mode != null,
+                ) {
                     Text(stringResource(if (step < STEPS - 1) R.string.next else R.string.ob_start))
                 }
             }

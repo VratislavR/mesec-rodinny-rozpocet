@@ -13,6 +13,8 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import sk.rezo.mesec.R
 import java.time.LocalDate
@@ -26,47 +28,70 @@ enum class Group(@param:StringRes val label: Int, val share: Int, val isLimit: B
     SPENDING(R.string.group_spending, 40, isLimit = true),
 }
 
-/** Kategórie podľa šablóny rodinného rozpočtu; group == null znamená príjem. Názov enumu je uložený v databáze. */
-enum class Category(@param:StringRes val label: Int, val group: Group?) {
-    SALARY(R.string.cat_salary, null),
-    BUSINESS(R.string.cat_business, null),
-    BENEFITS(R.string.cat_benefits, null),
-    RENT_INCOME(R.string.cat_rent_income, null),
-    INVEST_INCOME(R.string.cat_invest_income, null),
-    OTHER_INCOME(R.string.cat_other_income, null),
+/** Sekcie, v ktorých používateľ vyberá kategóriu. group je skupina pravidla 10/20/30/40; podnikanie je mimo plánu. */
+enum class Section(@param:StringRes val label: Int, val group: Group?) {
+    INCOME(R.string.income, null),
+    SAVING(R.string.section_saving, Group.INVEST),
+    INSURANCE(R.string.section_insurance, Group.SECURITY),
+    LOANS(R.string.section_loans, Group.LOANS),
+    ESSENTIALS(R.string.section_essentials, Group.SPENDING),
+    LIFESTYLE(R.string.section_lifestyle, Group.SPENDING),
+    BUSINESS(R.string.section_business, null),
+}
 
-    INVESTING(R.string.cat_investing, Group.INVEST),
-    GOALS(R.string.cat_goals, Group.INVEST),
+/** Kategórie v poradí, v akom ich používateľ vidí. Názov enumu je uložený v databáze: premenovanie vyžaduje migráciu. */
+enum class Category(@param:StringRes val label: Int, val section: Section) {
+    SALARY(R.string.cat_salary, Section.INCOME),
+    BUSINESS(R.string.cat_business, Section.INCOME),
+    CHILD_BENEFIT(R.string.cat_child_benefit, Section.INCOME),
+    BENEFITS(R.string.cat_benefits, Section.INCOME),
+    PENSION(R.string.cat_pension, Section.INCOME),
+    INVEST_INCOME(R.string.cat_invest_income, Section.INCOME),
+    RENT_INCOME(R.string.cat_rent_income, Section.INCOME),
+    PARENTAL(R.string.cat_parental, Section.INCOME),
+    OTHER_INCOME(R.string.cat_other_income, Section.INCOME),
 
-    RESERVE(R.string.cat_reserve, Group.SECURITY),
-    LIFE_INSURANCE(R.string.cat_life_insurance, Group.SECURITY),
-    INSURANCE(R.string.cat_insurance, Group.SECURITY),
-    TAXES(R.string.cat_taxes, Group.SECURITY),
+    INVESTING(R.string.cat_investing, Section.SAVING),
+    SAVING(R.string.cat_saving, Section.SAVING),
 
-    MORTGAGE(R.string.cat_mortgage, Group.LOANS),
-    CONSUMER_LOAN(R.string.cat_consumer_loan, Group.LOANS),
-    CAR_LOAN(R.string.cat_car_loan, Group.LOANS),
-    CREDIT_CARD(R.string.cat_credit_card, Group.LOANS),
-    OTHER_LOAN(R.string.cat_other_loan, Group.LOANS),
+    LIFE_INSURANCE(R.string.cat_life_insurance, Section.INSURANCE),
+    CAR_INSURANCE(R.string.cat_car_insurance, Section.INSURANCE),
+    HOME_INSURANCE(R.string.cat_home_insurance, Section.INSURANCE),
+    INSURANCE(R.string.cat_insurance, Section.INSURANCE),
 
-    HOUSING(R.string.cat_housing, Group.SPENDING),
-    FOOD(R.string.cat_food, Group.SPENDING),
-    TRANSPORT(R.string.cat_transport, Group.SPENDING),
-    KIDS(R.string.cat_kids, Group.SPENDING),
-    HEALTH(R.string.cat_health, Group.SPENDING),
-    PHONE(R.string.cat_phone, Group.SPENDING),
-    EATING_OUT(R.string.cat_eating_out, Group.SPENDING),
-    SUBSCRIPTIONS(R.string.cat_subscriptions, Group.SPENDING),
-    HOBBIES(R.string.cat_hobbies, Group.SPENDING),
-    SELF_CARE(R.string.cat_self_care, Group.SPENDING),
-    CLOTHES(R.string.cat_clothes, Group.SPENDING),
-    GIFTS(R.string.cat_gifts, Group.SPENDING),
-    PETS(R.string.cat_pets, Group.SPENDING),
-    TRAVEL(R.string.cat_travel, Group.SPENDING),
-    BUSINESS_COSTS(R.string.cat_business_costs, Group.SPENDING),
-    OTHER(R.string.cat_other, Group.SPENDING);
+    MORTGAGE(R.string.cat_mortgage, Section.LOANS),
+    CONSUMER_LOAN(R.string.cat_consumer_loan, Section.LOANS),
+    CAR_LOAN(R.string.cat_car_loan, Section.LOANS),
+    LEASING(R.string.cat_leasing, Section.LOANS),
+    CREDIT_CARD(R.string.cat_credit_card, Section.LOANS),
+    OTHER_LOAN(R.string.cat_other_loan, Section.LOANS),
 
-    val isIncome get() = group == null
+    HOUSING(R.string.cat_housing, Section.ESSENTIALS),
+    FOOD(R.string.cat_food, Section.ESSENTIALS),
+    DRUGSTORE(R.string.cat_drugstore, Section.ESSENTIALS),
+    TRANSPORT(R.string.cat_transport, Section.ESSENTIALS),
+    KIDS(R.string.cat_kids, Section.ESSENTIALS),
+    HEALTH(R.string.cat_health, Section.ESSENTIALS),
+    PHONE(R.string.cat_phone, Section.ESSENTIALS),
+    CLOTHES(R.string.cat_clothes, Section.ESSENTIALS),
+    PETS(R.string.cat_pets, Section.ESSENTIALS),
+    OTHER(R.string.cat_other, Section.ESSENTIALS),
+
+    EATING_OUT(R.string.cat_eating_out, Section.LIFESTYLE),
+    SUBSCRIPTIONS(R.string.cat_subscriptions, Section.LIFESTYLE),
+    HOBBIES(R.string.cat_hobbies, Section.LIFESTYLE),
+    GIFTS(R.string.cat_gifts, Section.LIFESTYLE),
+    TRAVEL(R.string.cat_travel, Section.LIFESTYLE),
+    SELF_CARE(R.string.cat_self_care, Section.LIFESTYLE),
+    OTHER_LIFESTYLE(R.string.cat_other_lifestyle, Section.LIFESTYLE),
+
+    HEALTH_LEVY(R.string.cat_health_levy, Section.BUSINESS),
+    SOCIAL_LEVY(R.string.cat_social_levy, Section.BUSINESS),
+    TAXES(R.string.cat_taxes, Section.BUSINESS),
+    BUSINESS_COSTS(R.string.cat_business_costs, Section.BUSINESS);
+
+    val isIncome get() = section == Section.INCOME
+    val group get() = section.group
 }
 
 /** Jeden pohyb. Suma v centoch, vždy kladná; smer určuje kategória. day = LocalDate.toEpochDay(). */
@@ -151,7 +176,16 @@ abstract class TxnDao {
     }
 }
 
-@Database(entities = [Txn::class, Recurring::class], version = 1)
+@Database(entities = [Txn::class, Recurring::class], version = 2)
 abstract class MesecDatabase : RoomDatabase() {
     abstract fun dao(): TxnDao
+}
+
+/** v2: kategórie podľa pripomienok Anity, „Sporenie na ciele“ a „Finančná rezerva“ sa zlúčili do „Sporenie“. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        for (table in listOf("txn", "recurring")) {
+            db.execSQL("UPDATE $table SET category = 'SAVING' WHERE category IN ('GOALS', 'RESERVE')")
+        }
+    }
 }

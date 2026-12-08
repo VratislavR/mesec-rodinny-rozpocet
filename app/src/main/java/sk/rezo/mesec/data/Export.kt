@@ -55,6 +55,7 @@ fun toJson(txns: List<Txn>, plan: PlanState, recurring: List<Recurring>): String
                         .put("date", LocalDate.ofEpochDay(t.day).toString())
                         .put("type", if (t.category.isIncome) "income" else "expense")
                         .put("category", t.category.name)
+                        .put("section", t.category.section.name)
                         .put("group", t.category.group?.name ?: JSONObject.NULL)
                         .put("amountCents", t.amountCents)
                         .put("note", t.note)

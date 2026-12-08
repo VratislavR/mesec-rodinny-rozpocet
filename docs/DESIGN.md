@@ -33,7 +33,7 @@ Android nemá iOS Liquid Glass. Efekt napodobňuje priesvitná karta (biela s 10
 ## Obrazovky
 1. **Prehľad**: hlavička s mesiacmi a sklom (rozdiel, výdavky, príjmy), kategórie s grafom, plán 10/20/30/40, rezerva, posledné pohyby a konzultácia.
 2. **Pohyby**: hlavička so súčtami, záložky Kategórie / Transakcie, filter podľa kategórie a export PDF.
-3. **Nový pohyb**: výdavok alebo príjem, suma, kategórie po skupinách, dátum, poznámka a opakovanie každý mesiac.
+3. **Nový pohyb**: výdavok alebo príjem, suma, vlastný názov, kategórie po sekciách, dátum a opakovanie každý mesiac.
 4. **Kalkulačky**: zoznam štyroch kalkulačiek. Každá má výsledok v skle, vstupy, rozpis, upozornenie a konzultáciu.
-5. **Nastavenia**: plán domácnosti, opakované platby, export (PDF, CSV, JSON), sprievodca a súkromie.
-6. **Sprievodca**: tri kroky s ukazovateľom „Krok X z 3“.
+5. **Nastavenia**: plán domácnosti, pripomienky, opakované platby, export (PDF, CSV, JSON), sprievodca a súkromie.
+6. **Sprievodca**: štyri kroky (úvod, spôsob používania, príjem, plán) s ukazovateľom „Krok X z 4“.

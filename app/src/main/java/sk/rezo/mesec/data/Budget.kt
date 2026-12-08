@@ -20,7 +20,8 @@ data class MonthSummary(val income: Long, val expenses: Long, val byGroup: Map<G
 
 fun summarize(txns: List<Txn>): MonthSummary {
     val byGroup = Group.entries.associateWith { g -> txns.filter { it.category.group == g }.sumOf { it.amountCents } }
-    return MonthSummary(txns.filter { it.category.isIncome }.sumOf { it.amountCents }, byGroup.values.sum(), byGroup)
+    val (income, expenses) = txns.partition { it.category.isIncome }
+    return MonthSummary(income.sumOf { it.amountCents }, expenses.sumOf { it.amountCents }, byGroup)
 }
 
 data class CategoryTotal(val category: Category, val cents: Long, val count: Int)
@@ -61,7 +62,7 @@ fun centsToInput(cents: Long): String =
 
 fun numberToInput(value: Double): String = centsToInput(Math.round(value * 100))
 
-class CsvLabels(val category: (Category) -> String, val group: (Group) -> String, val income: String, val expense: String, val incomeGroup: String)
+class CsvLabels(val category: (Category) -> String, val section: (Section) -> String, val income: String, val expense: String)
 
 private val csvDate = DateTimeFormatter.ofPattern("d.M.yyyy")
 
@@ -73,7 +74,7 @@ fun toCsv(txns: List<Txn>, labels: CsvLabels): String = buildString {
         listOf(
             LocalDate.ofEpochDay(t.day).format(csvDate),
             if (t.category.isIncome) labels.income else labels.expense,
-            t.category.group?.let(labels.group) ?: labels.incomeGroup,
+            labels.section(t.category.section),
             labels.category(t.category),
             BigDecimal(signed).movePointLeft(2).toPlainString().replace('.', ','),
             t.note,
