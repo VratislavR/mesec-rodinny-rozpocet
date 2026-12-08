@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mešec</string>
+
+    <!-- Navigácia -->
+    <string name="tab_home">Prehľad</string>
+    <string name="tab_transactions">Pohyby</string>
+    <string name="tab_calculators">Kalkulačky</string>
+    <string name="tab_settings">Nastavenia</string>
+    <string name="back">Späť</string>
+    <string name="next">Ďalej</string>
+    <string name="save">Uložiť</string>
+    <string name="ok">Potvrdiť</string>
+    <string name="cancel">Zrušiť</string>
+    <string name="delete">Zmazať</string>
+    <string name="keep">Ponechať</string>
+
+    <!-- Skupiny pravidla 10/20/30/40 -->
+    <string name="group_invest">Investície a dlhodobé úspory</string>
+    <string name="group_security">Rezerva a zabezpečenie príjmu</string>
+    <string name="group_loans">Úvery a hypotéky</string>
+    <string name="group_spending">Bežné výdavky</string>
+
+    <!-- Kategórie podľa šablóny rodinného rozpočtu -->
+    <string name="cat_salary">Mzda</string>
+    <string name="cat_business">Podnikanie</string>
+    <string name="cat_benefits">Dávky a prídavky</string>
+    <string name="cat_rent_income">Príjem z prenájmu</string>
+    <string name="cat_invest_income">Výnosy z investícií</string>
+    <string name="cat_other_income">Iný príjem</string>
+    <string name="cat_investing">Investovanie</string>
+    <string name="cat_goals">Sporenie na ciele</string>
+    <string name="cat_reserve">Finančná rezerva</string>
+    <string name="cat_life_insurance">Životné poistenie</string>
+    <string name="cat_insurance">Ostatné poistenie</string>
+    <string name="cat_taxes">Dane a odvody</string>
+    <string name="cat_mortgage">Hypotéka</string>
+    <string name="cat_consumer_loan">Spotrebný úver</string>
+    <string name="cat_car_loan">Lízing a úver na auto</string>
+    <string name="cat_credit_card">Kreditná karta</string>
+    <string name="cat_other_loan">Iný úver</string>
+    <string name="cat_housing">Bývanie a energie</string>
+    <string name="cat_food">Potraviny a drogéria</string>
+    <string name="cat_transport">Doprava a auto</string>
+    <string name="cat_kids">Deti</string>
+    <string name="cat_health">Zdravie a lieky</string>
+    <string name="cat_phone">Telefón a internet</string>
+    <string name="cat_eating_out">Reštaurácie a kávičky</string>
+    <string name="cat_subscriptions">Predplatné</string>
+    <string name="cat_hobbies">Záľuby a voľný čas</string>
+    <string name="cat_self_care">Starostlivosť o seba</string>
+    <string name="cat_clothes">Oblečenie</string>
+    <string name="cat_gifts">Darčeky</string>
+    <string name="cat_pets">Domáce zvieratá</string>
+    <string name="cat_travel">Dovolenky a výlety</string>
+    <string name="cat_business_costs">Výdavky na podnikanie</string>
+    <string name="cat_other">Iné výdavky</string>
+
+    <!-- Prehľad -->
+    <string name="home_tagline">Pokoj vo financiách sa dá naplánovať.</string>
+    <string name="balance">Rozdiel</string>
+    <string name="income">Príjmy</string>
+    <string name="expenses">Výdavky</string>
+    <string name="categories">Kategórie</string>
+    <string name="transactions">Transakcie</string>
+    <string name="expense_categories">Kategórie výdavkov</string>
+    <string name="income_categories">Príjmy podľa zdroja</string>
+    <string name="categories_empty">Graf sa ukáže po prvom výdavku v tomto mesiaci.</string>
+    <string name="plan_title">Plán 10/20/30/40</string>
+    <string name="plan_empty">Zadajte čistý mesačný príjem domácnosti a appka ho rozdelí na investície, rezervu, úvery a bežné výdavky.</string>
+    <string name="plan_set">Zadať príjem</string>
+    <string name="plan_base_actual">Počítané zo skutočných príjmov %1$s.</string>
+    <string name="plan_base_planned">Počítané z plánovaného príjmu %1$s.</string>
+    <string name="share_of_income">%1$d %%</string>
+    <string name="of_target">%1$s z %2$s</string>
+    <string name="over_by">nad plán o %1$s</string>
+    <string name="left">zostáva %1$s</string>
+    <string name="goal_met">cieľ splnený</string>
+    <string name="missing">do cieľa chýba %1$s</string>
+    <string name="reserve_title">Finančná rezerva</string>
+    <string name="reserve_no_expenses">Odporúčanú rezervu vypočítame z výdavkov mesiaca. Zatiaľ tu žiadne nie sú.</string>
+    <string name="reserve_status">Máte %1$s z odporúčaných %2$s (6 mesačných výdavkov).</string>
+    <string name="reserve_months">Rezerva vydrží %1$s mesiaca pri terajších výdavkoch.</string>
+    <string name="recent_title">Posledné pohyby</string>
+    <string name="show_all">Zobraziť všetky</string>
+
+    <!-- Pohyby -->
+    <string name="txn_empty_title">Tento mesiac je zatiaľ prázdny</string>
+    <string name="txn_empty_body">Pridajte prvý príjem alebo výdavok a uvidíte, kam idú peniaze.</string>
+    <string name="add_txn">Pridať pohyb</string>
+    <string name="edit_txn">upraviť pohyb</string>
+    <string name="show_category_txns">zobraziť pohyby: %1$s</string>
+    <string name="clear_filter">Zrušiť filter</string>
+    <string name="recurring_badge">opakovaná</string>
+    <string name="export_pdf_month">Uložiť PDF report mesiaca</string>
+    <string name="txn_new">Nový pohyb</string>
+    <string name="txn_edit">Upraviť pohyb</string>
+    <string name="txn_delete">Zmazať pohyb</string>
+    <string name="txn_delete_title">Zmazať pohyb?</string>
+    <string name="txn_delete_body">Pohyb zmizne z rozpočtu aj zo všetkých prehľadov. Toto sa nedá vrátiť.</string>
+    <string name="type_expense">Výdavok</string>
+    <string name="type_income">Príjem</string>
+    <string name="amount">Suma</string>
+    <string name="amount_error">Zadajte sumu väčšiu ako 0 €.</string>
+    <string name="category">Kategória</string>
+    <string name="date">Dátum</string>
+    <string name="note">Poznámka (nepovinné)</string>
+    <string name="repeat_monthly">Opakovať každý mesiac</string>
+    <string name="repeat_hint">Napríklad poistka, hypotéka alebo investícia. Appka ju zapíše každý mesiac v rovnaký deň.</string>
+
+    <!-- Opakované platby -->
+    <string name="recurring_title">Opakované platby</string>
+    <string name="recurring_empty">Zatiaľ žiadne. Pri pridávaní pohybu zapnite „Opakovať každý mesiac“.</string>
+    <string name="recurring_day">každý mesiac, %1$d. deň</string>
+    <string name="recurring_stop_cd">Zastaviť opakovanú platbu %1$s</string>
+    <string name="recurring_stop_title">Zastaviť opakovanú platbu?</string>
+    <string name="recurring_stop_body">Nové platby sa už nebudú zapisovať. Doterajšie pohyby zostanú v histórii.</string>
+    <string name="recurring_stop">Zastaviť</string>
+
+    <!-- Konzultácia -->
+    <string name="consult_title">Prejdite si rozpočet s Anitou</string>
+    <string name="consult_body">Prvá 20-minútová konzultácia je zdarma. Spolu nájdete riešenie pre vaše ciele.</string>
+    <string name="consult_action">Dohodnúť konzultáciu</string>
+    <string name="error_no_browser">Nepodarilo sa otvoriť prehliadač. Nájdete nás na anitaklimkova.sk.</string>
+
+    <!-- Kalkulačky -->
+    <string name="calc_intro">Rovnaké výpočty ako na webe anitaklimkova.sk, priamo v telefóne.</string>
+    <string name="calc_housing">Náklady na bývanie</string>
+    <string name="calc_housing_body">Koľko vás mesačne stojí byt alebo dom.</string>
+    <string name="calc_car">Náklady na auto</string>
+    <string name="calc_car_body">Skutočná cena auta za mesiac aj za kilometer.</string>
+    <string name="calc_health">Finančné zdravie</string>
+    <string name="calc_health_body">Na ktorej zo 7 úrovní ste a čo ďalej.</string>
+    <string name="calc_fire">FIRE a dôchodková renta</string>
+    <string name="calc_fire_body">Koľko odkladať, aby ste mohli skôr prestať pracovať.</string>
+    <string name="calc_reset">Obnoviť predvolené hodnoty</string>
+    <string name="calc_disclaimer">Výpočet je orientačný. Presný plán vám pripraví finančná špecialistka.</string>
+    <string name="monthly_total">Mesačne spolu</string>
+    <string name="yearly_total">Ročne %1$s</string>
+    <string name="breakdown">Rozdelenie nákladov</string>
+
+    <string name="housing_type">Typ bývania</string>
+    <string name="flat">Byt</string>
+    <string name="house">Dom</string>
+    <string name="owner">Vlastník</string>
+    <string name="tenant">Nájomník</string>
+    <string name="no_loan">Bez úveru</string>
+    <string name="with_loan">S úverom</string>
+    <string name="housing_payments">Nájom, splátky a poplatky</string>
+    <string name="f_rent">Nájom (mesačne)</string>
+    <string name="f_installment">Splátka úveru (mesačne)</string>
+    <string name="f_property_tax">Daň z nehnuteľnosti (ročne)</string>
+    <string name="f_repair_fund">Fond opráv (mesačne)</string>
+    <string name="f_association">Správca alebo družstvo (mesačne)</string>
+    <string name="energy">Energie</string>
+    <string name="f_electricity">Elektrina (mesačne)</string>
+    <string name="f_gas">Plyn (mesačne)</string>
+    <string name="f_heating">Teplo a kúrenie (mesačne)</string>
+    <string name="f_water">Vodné (mesačne)</string>
+    <string name="f_sewage">Stočné (mesačne)</string>
+    <string name="other_costs">Ostatné</string>
+    <string name="f_home_insurance">Poistenie nehnuteľnosti (ročne)</string>
+    <string name="f_internet">Internet a TV (mesačne)</string>
+    <string name="f_waste">Smetné (ročne)</string>
+    <string name="f_maintenance">Údržba a opravy (ročne)</string>
+    <string name="f_other_monthly">Iné (mesačne)</string>
+    <string-array name="housing_parts">
+        <item>Nájom, splátky a poplatky</item>
+        <item>Energie</item>
+        <item>Poistenie</item>
+        <item>Internet a TV</item>
+        <item>Odpad</item>
+        <item>Údržba a ostatné</item>
+    </string-array>
+
+    <string name="insurance">Poistenie</string>
+    <string name="f_pzp">PZP (ročne)</string>
+    <string name="f_casco">Havarijné poistenie (ročne)</string>
+    <string name="tyres">Pneumatiky</string>
+    <string name="f_tyre_change">Prezutie, cena za jedno (2× ročne)</string>
+    <string name="f_tyres">Nové pneumatiky (ročne)</string>
+    <string name="running_costs">Prevádzka</string>
+    <string name="f_fuel">Palivo (mesačne)</string>
+    <string name="f_vignette">Diaľničná známka (ročne)</string>
+    <string name="f_service">Servis a diely (ročne)</string>
+    <string name="f_car_maintenance">Olej a filtre (ročne)</string>
+    <string name="f_cleaning">Umývanie (mesačne)</string>
+    <string name="f_parking">Parkovanie (mesačne)</string>
+    <string name="f_stk">STK a emisná kontrola (raz za 2 roky)</string>
+    <string name="f_fluids">Ostatné náplne (ročne)</string>
+    <string name="car_purchase">Kúpa auta</string>
+    <string name="cash">V hotovosti</string>
+    <string name="loan">Na úver</string>
+    <string name="f_car_price">Cena auta</string>
+    <string name="f_residual">Zostatková hodnota pri predaji</string>
+    <string name="f_ownership">Doba vlastníctva</string>
+    <string name="f_car_installment">Mesačná splátka</string>
+    <string name="f_km">Najazdené kilometre za rok</string>
+    <string name="km_value">%1$s km</string>
+    <string name="cost_per_km">%1$s € za kilometer</string>
+    <string-array name="car_parts">
+        <item>Poistenie</item>
+        <item>Pneumatiky</item>
+        <item>Palivo</item>
+        <item>Servis a údržba</item>
+        <item>Poplatky a ostatné</item>
+        <item>Strata hodnoty alebo splátka</item>
+    </string-array>
+    <plurals name="years_value">
+        <item quantity="one">%d rok</item>
+        <item quantity="few">%d roky</item>
+        <item quantity="many">%d roka</item>
+        <item quantity="other">%d rokov</item>
+    </plurals>
+
+    <string name="health_empty">Vyplňte príjmy a výdavky a uvidíte svoju úroveň.</string>
+    <string name="health_level">Úroveň %1$d zo 7</string>
+    <string name="cashflow_value">Mesačne vám zostáva %1$s</string>
+    <string name="health_income">Mesačné príjmy</string>
+    <string name="f_active">Aktívny príjem (čistá mzda)</string>
+    <string name="f_passive">Pasívny príjem</string>
+    <string name="f_benefits">Dávky a podpora</string>
+    <string name="health_assets">Majetok</string>
+    <string name="f_savings">Úspory (účet, hotovosť)</string>
+    <string name="f_property">Nehnuteľnosti a cennosti</string>
+    <string name="f_investments">Investície</string>
+    <string name="health_expenses">Mesačné výdavky</string>
+    <string name="f_h_housing">Bývanie</string>
+    <string name="f_h_food">Jedlo a potraviny</string>
+    <string name="f_h_transport">Auto a cestovanie</string>
+    <string name="f_h_hobby">Hobby a oddych</string>
+    <string name="f_h_loans">Pôžičky a úvery</string>
+    <string name="f_h_clothes">Oblečenie a drogéria</string>
+    <string name="f_h_insurance">Poistenie</string>
+    <string name="f_h_kids">Deti</string>
+    <string name="next_steps">Ďalšie kroky</string>
+    <string name="health_ratios">Ukazovatele</string>
+    <string name="months_value">%1$s mes.</string>
+    <string name="status_ok">V poriadku</string>
+    <string name="status_warn">Pozor</string>
+    <string name="status_bad">Treba riešiť</string>
+    <string name="ratio_status">%1$s, %2$s</string>
+    <string-array name="health_level_titles">
+        <item>Finančná kríza</item>
+        <item>Od výplaty k výplate</item>
+        <item>Stabilita</item>
+        <item>Bezpečnosť</item>
+        <item>Sloboda výberu</item>
+        <item>Finančná nezávislosť</item>
+        <item>Finančná sloboda</item>
+    </string-array>
+    <string-array name="health_level_texts">
+        <item>Výdavky sú vyššie ako príjmy. Každý mesiac miniete úspory alebo si požičiate a dlho to tak nevydrží.</item>
+        <item>Príjmy pokryjú výdavky, ale rezerva chýba. Nečakaná oprava alebo výpadok príjmu vás ľahko rozhodí.</item>
+        <item>Máte malú rezervu a idete dobrým smerom. Do skutočného bezpečia ešte kúsok chýba.</item>
+        <item>Rezerva vás podrží aj pri výpadku príjmu na niekoľko mesiacov. Je čas nechať peniaze pracovať.</item>
+        <item>Investície prinášajú pasívny príjem, ktorý pokryje časť výdavkov. Pri rozhodnutiach máte väčšiu voľnosť.</item>
+        <item>Pasívny príjem tvorí väčšinu vašich príjmov. Práca je voľba, nie nutnosť.</item>
+        <item>Celý príjem vám prinášajú investície a majetok. Peniaze pracujú za vás.</item>
+    </string-array>
+    <string-array name="health_tips_1">
+        <item>Spíšte si všetky výdavky a nájdite, kde sa dá ušetriť.</item>
+        <item>Zastavte výdavky, bez ktorých sa zaobídete.</item>
+        <item>Hľadajte spôsob, ako zvýšiť príjem.</item>
+        <item>Pri dlhoch sa poraďte, ako ich zlúčiť alebo refinancovať.</item>
+    </string-array>
+    <string-array name="health_tips_2">
+        <item>Odložte si bokom aspoň jeden mesačný výdavok.</item>
+        <item>Skúste znížiť výdavky o 10 až 20 percent.</item>
+        <item>Tri mesiace si zapisujte každý výdavok.</item>
+        <item>Preverte, či neplatíte zbytočne drahé úvery.</item>
+    </string-array>
+    <string-array name="health_tips_3">
+        <item>Doplňte rezervu na 3 až 6 mesačných výdavkov.</item>
+        <item>Začnite pravidelne investovať aspoň 10 percent príjmu.</item>
+        <item>Skontrolujte svoje poistné zmluvy.</item>
+        <item>Nastavte si trvalý príkaz na sporenie.</item>
+    </string-array>
+    <string-array name="health_tips_4">
+        <item>Zvýšte investovanie na 15 až 20 percent príjmu.</item>
+        <item>Budujte ďalší zdroj príjmu.</item>
+        <item>Stanovte si dlhodobé ciele, napríklad bývanie alebo dôchodok.</item>
+    </string-array>
+    <string-array name="health_tips_5">
+        <item>Sústreďte sa na rast pasívneho príjmu.</item>
+        <item>Výnosy z investícií reinvestujte.</item>
+        <item>Spočítajte si cestu k finančnej nezávislosti vo FIRE kalkulačke.</item>
+    </string-array>
+    <string-array name="health_tips_6">
+        <item>Optimalizujte dane a poplatky.</item>
+        <item>Rozložte majetok a chráňte ho poistením.</item>
+        <item>Premyslite si zabezpečenie rodiny a dedičstvo.</item>
+    </string-array>
+    <string-array name="health_tips_7">
+        <item>Chráňte a rozvíjajte rodinný majetok.</item>
+        <item>Myslite na ďalšie generácie.</item>
+        <item>Podeľte sa o skúsenosti a pomáhajte iným.</item>
+    </string-array>
+    <string-array name="health_ratio_labels">
+        <item>Rezerva</item>
+        <item>Úvery k príjmu</item>
+        <item>Bývanie k príjmu</item>
+        <item>Miera sporenia</item>
+        <item>Pasívny príjem</item>
+        <item>Celkový majetok</item>
+    </string-array>
+    <string-array name="health_ratio_goals">
+        <item>cieľ aspoň 3 mesiace výdavkov</item>
+        <item>cieľ najviac 20 percent príjmu</item>
+        <item>cieľ najviac 30 percent príjmu</item>
+        <item>cieľ aspoň 20 percent príjmu</item>
+        <item>nezávislosť od 50 percent príjmu</item>
+        <item>cieľ aspoň 12 mesačných príjmov</item>
+    </string-array>
+
+    <string name="fire_monthly">Mesačne odkladať</string>
+    <string name="fire_needed">Potrebujete nasporiť %1$s</string>
+    <string name="f_rent_monthly">Mesačná renta, ktorú chcete poberať</string>
+    <string name="f_payout_years">Ako dlho poberať rentu</string>
+    <string name="f_return">Očakávaný ročný výnos</string>
+    <string name="f_years_to_save">O koľko rokov začať poberať</string>
+    <string name="fire_rule_title">Pravidlo štyroch percent</string>
+    <string name="fire_rule_body">Ak si z investícií ročne vyberiete najviac 4 percentá, majetok by mal vydržať aj desaťročia. Takto vyzerá cieľ, z ktorého by renta plynula natrvalo.</string>
+    <string name="fire_rule_capital">Potrebný majetok</string>
+    <string name="fire_rule_monthly">Mesačne odkladať</string>
+
+    <!-- Nastavenia a export -->
+    <string name="plan_household">Plán domácnosti</string>
+    <string name="f_household_income">Čistý mesačný príjem domácnosti</string>
+    <string name="f_reserve">Aktuálna finančná rezerva</string>
+    <string name="plan_save">Uložiť plán</string>
+    <string name="plan_saved">Plán je uložený.</string>
+    <string name="export_title">Export a zálohy</string>
+    <string name="export_body">Súbor uložíte, kam chcete: do telefónu, na Disk Google alebo ho pošlete e-mailom.</string>
+    <string name="export_pdf">PDF report za %1$s</string>
+    <string name="export_csv">Tabuľka pre Excel (CSV)</string>
+    <string name="export_json">Záloha všetkých údajov (JSON)</string>
+    <string name="export_done">Súbor je uložený.</string>
+    <string name="export_failed">Súbor sa nepodarilo uložiť. Skúste iné miesto.</string>
+    <string name="report_title">Mešec, rodinný rozpočet</string>
+    <string name="report_no_data">V tomto mesiaci nie sú žiadne pohyby.</string>
+    <string name="report_footer">Vytvorené v appke Mešec</string>
+    <string name="guide_title">Sprievodca</string>
+    <string name="guide_body">Znova nastavte príjem a rezervu krok za krokom.</string>
+    <string name="guide_open">Spustiť sprievodcu</string>
+    <string name="privacy_note">Údaje zostávajú len v tomto telefóne. Appka nepotrebuje internet, účet ani prístup k banke.</string>
+
+    <!-- Sprievodca -->
+    <string name="ob_step">Krok %1$d z %2$d</string>
+    <string name="ob_title_1">Vitajte v Mešci</string>
+    <string name="ob_title_2">Koľko domácnosti mesačne príde?</string>
+    <string name="ob_title_3">Plán a rezerva</string>
+    <string name="ob_intro">Rodinný rozpočet podľa metódy finančnej špecialistky Anity Klimkovej.</string>
+    <string name="ob_point_1">Zapisujte príjmy a výdavky do kategórií.</string>
+    <string name="ob_point_2">Uvidíte, či sa držíte pravidla 10/20/30/40.</string>
+    <string name="ob_point_3">Poistku, hypotéku či investíciu zadáte raz a appka ju zapíše každý mesiac.</string>
+    <string name="ob_point_4">Kalkulačky pre bývanie, auto, finančné zdravie a FIRE.</string>
+    <string name="ob_income_body">Spočítajte mzdy, príjmy z podnikania, prídavky a prenájom. Neskôr to zmeníte v Nastaveniach.</string>
+    <string name="ob_reserve_body">Rezerva by mala pokryť aspoň 6 mesiacov výdavkov. Koľko máte teraz odložené?</string>
+    <string name="ob_skip">Preskočiť</string>
+    <string name="ob_start">Začať</string>
+</resources>
