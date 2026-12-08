@@ -67,7 +67,7 @@ private val csvDate = DateTimeFormatter.ofPattern("d.M.yyyy")
 
 /** CSV pre slovenský Excel: bodkočiarka, desatinná čiarka, UTF-8 s BOM; výdavky záporné. */
 fun toCsv(txns: List<Txn>, labels: CsvLabels): String = buildString {
-    append('﻿').append("Dátum;Typ;Skupina;Kategória;Suma EUR;Poznámka\r\n")
+    append(0xFEFF.toChar()).append("Dátum;Typ;Skupina;Kategória;Suma EUR;Poznámka\r\n")
     for (t in txns) {
         val signed = if (t.category.isIncome) t.amountCents else -t.amountCents
         listOf(

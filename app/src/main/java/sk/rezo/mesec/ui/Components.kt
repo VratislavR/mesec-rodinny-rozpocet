@@ -44,6 +44,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -192,6 +193,8 @@ fun LabeledSlider(label: String, valueText: String, value: Float, onValueChange:
             onValueChange = onValueChange,
             valueRange = range,
             steps = steps,
+            // Kroky áno, ale bez bodiek na dráhe (pri desiatkach krokov rušia).
+            colors = SliderDefaults.colors(activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent),
             modifier = Modifier.semantics { stateDescription = valueText },
         )
     }

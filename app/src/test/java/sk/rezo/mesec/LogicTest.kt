@@ -102,7 +102,7 @@ class LogicTest {
 
     @Test fun csvForSlovakExcel() {
         val csv = toCsv(sample, CsvLabels({ it.name }, { it.name }, "Príjem", "Výdavok", "Príjmy"))
-        assertTrue(csv.startsWith("﻿Dátum;"))
+        assertTrue(csv.startsWith(0xFEFF.toChar() + "Dátum;"))
         val lines = csv.split("\r\n")
         assertEquals("1.12.2026;Príjem;Príjmy;SALARY;2000,00;", lines[1])
         assertEquals("1.12.2026;Výdavok;SPENDING;FOOD;-100,00;\"trh; \"\"bio\"\"\"", lines[3])
