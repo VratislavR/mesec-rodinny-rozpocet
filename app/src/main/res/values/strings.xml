@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Mešec</string>
+    <string name="app_name">môj Rozpočet</string>
 
     <!-- Navigácia -->
     <string name="tab_home">Prehľad</string>
@@ -369,9 +369,9 @@
     <string name="export_json">Záloha všetkých údajov (JSON)</string>
     <string name="export_done">Súbor je uložený.</string>
     <string name="export_failed">Súbor sa nepodarilo uložiť. Skúste iné miesto.</string>
-    <string name="report_title">Mešec, rodinný rozpočet</string>
+    <string name="report_title">môj Rozpočet</string>
     <string name="report_no_data">V tomto mesiaci nie sú žiadne pohyby.</string>
-    <string name="report_footer">Vytvorené v appke Mešec</string>
+    <string name="report_footer">Vytvorené v appke môj Rozpočet</string>
     <string name="guide_title">Sprievodca</string>
     <string name="guide_body">Znova nastavte príjem a rezervu krok za krokom.</string>
     <string name="guide_open">Spustiť sprievodcu</string>
@@ -379,7 +379,7 @@
 
     <!-- Sprievodca -->
     <string name="ob_step">Krok %1$d z %2$d</string>
-    <string name="ob_title_1">Vitajte v Mešci</string>
+    <string name="ob_title_1">Vitajte v appke môj Rozpočet</string>
     <string name="ob_title_mode">Ako chcete appku používať?</string>
     <string name="ob_mode_body">Nie každý chce zapisovať každý výdavok. Vyberte si, čo vám vyhovuje. Mení sa len to, ako často vám pripomenieme rozpočet, a zmeníte to kedykoľvek v Nastaveniach.</string>
     <string name="ob_title_2">Koľko vám mesačne príde?</string>
@@ -471,15 +471,15 @@
     <string name="restore_body">Záloha obsahuje pohyby: %1$d, opakované platby: %2$d, ciele: %3$d. Všetky súčasné údaje v appke sa nahradia a toto sa nedá vrátiť.</string>
     <string name="restore_confirm">Nahradiť údaje</string>
     <string name="restore_done">Údaje sú obnovené zo zálohy.</string>
-    <string name="restore_failed">Tento súbor sa nedá obnoviť. Vyberte zálohu JSON uloženú z Mešca.</string>
+    <string name="restore_failed">Tento súbor sa nedá obnoviť. Vyberte zálohu JSON uloženú z tejto appky.</string>
 
     <!-- Zámok -->
     <string name="lock_title">Zámok appky</string>
     <string name="lock_switch">Zamykať appku</string>
     <string name="lock_body">Pri otvorení sa overíte odtlačkom prsta, tvárou alebo zámkom telefónu.</string>
     <string name="lock_unavailable">Najprv si v telefóne nastavte zámok obrazovky.</string>
-    <string name="lock_prompt_title">Odomknúť Mešec</string>
-    <string name="lock_screen_title">Mešec je zamknutý</string>
+    <string name="lock_prompt_title">Odomknúť môj Rozpočet</string>
+    <string name="lock_screen_title">Appka je zamknutá</string>
     <string name="lock_screen_body">Vaše financie vidíte len vy.</string>
     <string name="lock_unlock">Odomknúť</string>
 

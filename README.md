@@ -1,6 +1,6 @@
-# Mešec, rodinný rozpočet pre Android
+# môj Rozpočet, rodinný rozpočet pre Android
 
-**Mešec** je súkromná offline aplikácia na zapisovanie príjmov a výdavkov domácnosti. Vznikla pre klientov finančnej špecialistky [Anity Klimkovej](https://www.anitaklimkova.sk/). Stavia na jej metóde rodinného rozpočtu (pravidlo 10/20/30/40 a finančná rezerva) a obsahuje jej štyri finančné kalkulačky. Vzhľadom nadväzuje na jej web (tmavozelená, zlatá, pätkové nadpisy) a prehľadom výdavkov na moderné bankové aplikácie.
+**môj Rozpočet** (pôvodne Mešec, balík `sk.rezo.mesec`) je súkromná offline aplikácia na zapisovanie príjmov a výdavkov domácnosti. Vznikla pre klientov finančnej špecialistky [Anity Klimkovej](https://www.anitaklimkova.sk/). Stavia na jej metóde rodinného rozpočtu (pravidlo 10/20/30/40 a finančná rezerva) a obsahuje jej štyri finančné kalkulačky. Vzhľadom nadväzuje na jej web (tmavozelená, zlatá, pätkové nadpisy) a prehľadom výdavkov na moderné bankové aplikácie.
 
 > Pokoj vo financiách sa dá naplánovať.
 

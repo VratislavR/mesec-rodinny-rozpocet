@@ -98,9 +98,9 @@ class MainViewModel(private val repo: Repository) : ViewModel() {
     }
 
     fun fileName(kind: ExportKind) = when (kind) {
-        ExportKind.CSV -> "mesec-pohyby-${LocalDate.now()}.csv"
-        ExportKind.JSON -> "mesec-zaloha-${LocalDate.now()}.json"
-        ExportKind.PDF -> "mesec-report-${month.value}.pdf"
+        ExportKind.CSV -> "moj-rozpocet-pohyby-${LocalDate.now()}.csv"
+        ExportKind.JSON -> "moj-rozpocet-zaloha-${LocalDate.now()}.json"
+        ExportKind.PDF -> "moj-rozpocet-report-${month.value}.pdf"
     }
 
     fun export(kind: ExportKind, context: Context, uri: Uri, onResult: (Boolean) -> Unit) {
