@@ -259,7 +259,8 @@ abstract class TxnDao {
     }
 }
 
-@Database(entities = [Txn::class, Recurring::class, Goal::class], version = 3)
+// Bez exportu schémy: debug a release KSP by naraz zapisovali ten istý JSON; migrácie overuje MigrationTest
+@Database(entities = [Txn::class, Recurring::class, Goal::class], version = 3, exportSchema = false)
 abstract class MesecDatabase : RoomDatabase() {
     abstract fun dao(): TxnDao
 }
