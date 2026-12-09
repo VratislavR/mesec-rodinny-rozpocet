@@ -1,6 +1,7 @@
 package sk.rezo.mesec.data
 
 import androidx.annotation.StringRes
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import sk.rezo.mesec.R
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 
 /** Rozdelenie príjmu podľa pravidla 10/20/30/40, ktoré odporúča Anita Klimková. */
 enum class Group(@param:StringRes val label: Int, val share: Int, val isLimit: Boolean) {
@@ -104,7 +106,15 @@ data class Txn(
     val note: String = "",
     /** Pohyb vytvorený z opakovanej platby (poistka, hypotéka, investícia…). */
     val recurringId: Long? = null,
+    @ColumnInfo(defaultValue = "CARD") val account: Account = Account.CARD,
 )
+
+/** Odkiaľ peniaze odišli alebo kam prišli. Názov enumu je uložený v databáze. */
+enum class Account(@param:StringRes val label: Int) {
+    CARD(R.string.account_card),
+    CASH(R.string.account_cash),
+    SAVINGS(R.string.account_savings),
+}
 
 /** Mesačne opakovaná platba; nextMonth = index mesiaca (rok × 12 + mesiac − 1) najbližšieho nezapísaného výskytu. */
 @Entity(tableName = "recurring")
@@ -115,7 +125,28 @@ data class Recurring(
     val dayOfMonth: Int,
     val note: String = "",
     val nextMonth: Int,
+    @ColumnInfo(defaultValue = "CARD") val account: Account = Account.CARD,
 )
+
+/** Cieľ sporenia (dovolenka, auto, rezerva…). deadline = LocalDate.toEpochDay() alebo null. */
+@Entity(tableName = "goal")
+data class Goal(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val targetCents: Long,
+    // shortcut: vklady zvyšujú sumu priamo, zmazanie vkladu v Pohyboch ju neodráta; ak to bude vadiť, prepojiť cez goalId v txn
+    val savedCents: Long = 0,
+    val deadline: Long? = null,
+)
+
+/** Koľko treba mesačne odkladať, aby cieľ stihol termín; null bez termínu alebo po termíne. */
+fun Goal.monthlyNeeded(today: LocalDate): Long? {
+    val end = deadline?.let(LocalDate::ofEpochDay) ?: return null
+    val months = ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(end))
+    if (months < 0) return null
+    val left = (targetCents - savedCents).coerceAtLeast(0)
+    return (left + months) / (months + 1) // vrátane aktuálneho mesiaca, zaokrúhlené nahor
+}
 
 fun YearMonth.index() = year * 12 + monthValue - 1
 fun monthOf(index: Int): YearMonth = YearMonth.of(index / 12, index % 12 + 1)
@@ -136,6 +167,58 @@ abstract class TxnDao {
 
     @Query("SELECT * FROM txn ORDER BY day, id")
     abstract suspend fun all(): List<Txn>
+
+    @Query("SELECT * FROM txn ORDER BY day DESC, id DESC")
+    abstract fun observeAll(): Flow<List<Txn>>
+
+    /** Naposledy použité kategórie, najnovšia prvá (rýchly výber vo formulári). */
+    @Query("SELECT category FROM txn GROUP BY category ORDER BY MAX(id) DESC LIMIT 12")
+    abstract suspend fun recentCategories(): List<Category>
+
+    @Query("SELECT * FROM goal ORDER BY id")
+    abstract fun observeGoals(): Flow<List<Goal>>
+
+    @Query("SELECT * FROM goal")
+    abstract suspend fun allGoals(): List<Goal>
+
+    @Upsert
+    abstract suspend fun upsertGoal(goal: Goal)
+
+    @Delete
+    abstract suspend fun deleteGoal(goal: Goal)
+
+    @Query("DELETE FROM txn")
+    abstract suspend fun clearTxns()
+
+    @Query("DELETE FROM recurring")
+    abstract suspend fun clearRecurring()
+
+    @Query("DELETE FROM goal")
+    abstract suspend fun clearGoals()
+
+    @Insert
+    abstract suspend fun insertRecurringAll(list: List<Recurring>)
+
+    @Insert
+    abstract suspend fun insertGoals(list: List<Goal>)
+
+    /** Obnova zo zálohy: všetko alebo nič, aby chybný súbor nezmazal údaje napoly. */
+    @Transaction
+    open suspend fun replaceAll(txns: List<Txn>, recurring: List<Recurring>, goals: List<Goal>) {
+        clearTxns()
+        clearRecurring()
+        clearGoals()
+        insertAll(txns)
+        insertRecurringAll(recurring)
+        insertGoals(goals)
+    }
+
+    /** Vklad na cieľ: výdavok „Sporenie“ v rozpočte a vyššia nasporená suma. */
+    @Transaction
+    open suspend fun deposit(goal: Goal, txn: Txn) {
+        upsert(txn)
+        upsertGoal(goal.copy(savedCents = goal.savedCents + txn.amountCents))
+    }
 
     @Query("SELECT * FROM txn WHERE id = :id")
     abstract suspend fun get(id: Long): Txn?
@@ -170,13 +253,13 @@ abstract class TxnDao {
         for (r in allRecurring()) {
             val due = dueMonths(r, today)
             if (due.isEmpty()) continue
-            insertAll(due.map { Txn(amountCents = r.amountCents, category = r.category, day = occurrence(it, r.dayOfMonth).toEpochDay(), note = r.note, recurringId = r.id) })
+            insertAll(due.map { Txn(amountCents = r.amountCents, category = r.category, day = occurrence(it, r.dayOfMonth).toEpochDay(), note = r.note, recurringId = r.id, account = r.account) })
             updateRecurring(r.copy(nextMonth = due.last().index() + 1))
         }
     }
 }
 
-@Database(entities = [Txn::class, Recurring::class], version = 2)
+@Database(entities = [Txn::class, Recurring::class, Goal::class], version = 3)
 abstract class MesecDatabase : RoomDatabase() {
     abstract fun dao(): TxnDao
 }
@@ -187,5 +270,18 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         for (table in listOf("txn", "recurring")) {
             db.execSQL("UPDATE $table SET category = 'SAVING' WHERE category IN ('GOALS', 'RESERVE')")
         }
+    }
+}
+
+/** v3: účty (doterajšie pohyby sú z bežného účtu) a ciele sporenia. Zhodu so schémou Roomu overuje MigrationTest. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        for (table in listOf("txn", "recurring")) {
+            db.execSQL("ALTER TABLE `$table` ADD COLUMN `account` TEXT NOT NULL DEFAULT 'CARD'")
+        }
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `goal` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                "`targetCents` INTEGER NOT NULL, `savedCents` INTEGER NOT NULL, `deadline` INTEGER)",
+        )
     }
 }

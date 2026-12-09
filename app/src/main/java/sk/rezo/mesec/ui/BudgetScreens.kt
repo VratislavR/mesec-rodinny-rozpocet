@@ -22,8 +22,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
+import sk.rezo.mesec.data.Account
+import sk.rezo.mesec.data.Goal
+import sk.rezo.mesec.data.LimitStatus
+import sk.rezo.mesec.data.centsToInput
+import sk.rezo.mesec.data.healthInputs
+import sk.rezo.mesec.data.healthLevel
+import sk.rezo.mesec.data.limitStatus
+import sk.rezo.mesec.data.monthlyTotals
+import sk.rezo.mesec.data.searchKey
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
@@ -96,21 +113,40 @@ import java.time.format.DateTimeFormatter
 
 // ---------- Prehľad ----------
 
+/** Kam vedú karty Prehľadu. */
+class HomeActions(
+    val onAdd: () -> Unit,
+    val onOpen: (Long) -> Unit,
+    val onPlan: () -> Unit,
+    val onAll: () -> Unit,
+    val onHealth: () -> Unit = {},
+    val onTrends: () -> Unit = {},
+    val onGoals: () -> Unit = {},
+)
+
 @Composable
-fun HomeScreen(vm: MainViewModel, onAdd: () -> Unit, onOpen: (Long) -> Unit, onPlan: () -> Unit, onAll: () -> Unit) {
+fun HomeScreen(vm: MainViewModel, actions: HomeActions) {
     val month by vm.month.collectAsStateWithLifecycle()
     val txns by vm.txns.collectAsStateWithLifecycle()
+    val all by vm.all.collectAsStateWithLifecycle()
     val plan by vm.plan.collectAsStateWithLifecycle()
-    HomeContent(month, txns, plan, vm::selectMonth, onAdd, onOpen, onPlan, onAll)
+    val goals by vm.goals.collectAsStateWithLifecycle()
+    HomeContent(month, txns, all, plan, goals, vm::selectMonth, actions)
 }
 
 @Composable
 fun HomeContent(
-    month: YearMonth, txns: List<Txn>, plan: PlanState, onMonth: (YearMonth) -> Unit,
-    onAdd: () -> Unit, onOpen: (Long) -> Unit, onPlan: () -> Unit, onAll: () -> Unit,
+    month: YearMonth, txns: List<Txn>, all: List<Txn>, plan: PlanState, goals: List<Goal>,
+    onMonth: (YearMonth) -> Unit, actions: HomeActions,
 ) {
+    val onAdd = actions.onAdd
+    val onOpen = actions.onOpen
+    val onPlan = actions.onPlan
+    val onAll = actions.onAll
     val summary = remember(txns) { summarize(txns) }
     val totals = remember(txns) { categoryTotals(txns) }
+    val limits = remember(txns, plan.limits) { limitStatus(txns, plan.limits) }
+    val trend = remember(all, month) { monthlyTotals(all, month, 6) }
     val side = Modifier.padding(horizontal = Spacing.l)
     Scaffold(contentWindowInsets = WindowInsets(0), floatingActionButton = { AddFab(onAdd) }) { pad ->
         LazyColumn(
@@ -125,8 +161,31 @@ fun HomeContent(
                     BalanceGlass(summary)
                 }
             }
+            item { HealthCard(txns, plan, month, actions.onHealth, side) }
             item { CategoriesCard(totals, summary.expenses, side) }
+            if (limits.isNotEmpty()) item { LimitsCard(limits, side) }
             item { PlanCard(summary, plan, onPlan, side) }
+            item {
+                InfoCard(stringResource(R.string.trends_title), side, action = { TextButton(onClick = actions.onTrends) { Text(stringResource(R.string.trends_open)) } }) {
+                    if (trend.all { it.second.income == 0L && it.second.expenses == 0L }) {
+                        Text(stringResource(R.string.trends_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        MonthBars(trend)
+                    }
+                }
+            }
+            item {
+                InfoCard(stringResource(R.string.goals_title), side, action = { TextButton(onClick = actions.onGoals) { Text(stringResource(R.string.goals_open)) } }) {
+                    if (goals.isEmpty()) {
+                        Text(stringResource(R.string.goals_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        goals.take(3).forEach { g ->
+                            Text(g.name, style = MaterialTheme.typography.titleMedium)
+                            GoalProgress(g, LocalDate.now())
+                        }
+                    }
+                }
+            }
             item { ReserveCard(summary, plan, side) }
             item {
                 InfoCard(stringResource(R.string.recent_title), side, action = { TextButton(onClick = onAll) { Text(stringResource(R.string.show_all)) } }) {
@@ -177,6 +236,56 @@ private fun CategoriesCard(totals: List<CategoryTotal>, expenses: Long, modifier
                     totals.take(5).forEach { t ->
                         LegendRow(categoryColor(t.category), stringResource(t.category.label), percent(t.cents * 100.0 / expenses))
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Stav finančného zdravia z pohybov mesiaca a plánu, rovnaké úrovne ako kalkulačka. */
+@Composable
+private fun HealthCard(txns: List<Txn>, plan: PlanState, month: YearMonth, onDetails: () -> Unit, modifier: Modifier) {
+    val inputs = remember(txns, plan) { healthInputs(txns, plan) }
+    val filled = txns.isNotEmpty() && inputs.values.any { it > 0 }
+    InfoCard(stringResource(R.string.calc_health), modifier, action = { TextButton(onClick = onDetails) { Text(stringResource(R.string.health_details)) } }) {
+        if (!filled) {
+            Text(stringResource(R.string.health_card_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            val level = healthLevel(inputs)
+            Text(stringResource(R.string.health_level, level), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringArrayResource(R.array.health_level_titles)[level - 1], style = MaterialTheme.typography.titleMedium)
+            LinearProgressIndicator(
+                progress = { level / 7f },
+                modifier = Modifier.fillMaxWidth(),
+                color = if (level <= 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+            Text(stringArrayResource(R.array.health_level_texts)[level - 1], style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.health_card_based, monthLabel(month)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun LimitsCard(limits: List<LimitStatus>, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    InfoCard(stringResource(R.string.limits_title), modifier) {
+        limits.forEach { l ->
+            Column(Modifier.padding(vertical = Spacing.xs)) {
+                Text(stringResource(l.category.label), style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator(
+                    progress = { (l.spent.toFloat() / l.limit).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.xs),
+                    color = if (l.over) colors.error else if (l.near) colors.secondary else colors.primary,
+                    trackColor = colors.surfaceVariant,
+                )
+                Row {
+                    Text(stringResource(R.string.of_target, formatEur(l.spent), formatEur(l.limit)), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        if (l.over) stringResource(R.string.limit_over, formatEur(l.spent - l.limit)) else stringResource(R.string.left, formatEur(l.limit - l.spent)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (l.over) colors.error else colors.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -258,22 +367,29 @@ private fun ReserveCard(s: MonthSummary, plan: PlanState, modifier: Modifier) {
 fun TransactionsScreen(vm: MainViewModel, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
     val month by vm.month.collectAsStateWithLifecycle()
     val txns by vm.txns.collectAsStateWithLifecycle()
+    val all by vm.all.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val exportPdf = rememberExport(vm, ExportKind.PDF, snackbar)
-    TransactionsContent(month, txns, vm::selectMonth, onAdd, onOpen, exportPdf, snackbar)
+    TransactionsContent(month, txns, vm::selectMonth, onAdd, onOpen, exportPdf, snackbar, all)
 }
 
 @Composable
 fun TransactionsContent(
-    month: YearMonth, txns: List<Txn>, onMonth: (YearMonth) -> Unit, onAdd: () -> Unit, onOpen: (Long) -> Unit,
-    onPdf: () -> Unit, snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    month: YearMonth, monthTxns: List<Txn>, onMonth: (YearMonth) -> Unit, onAdd: () -> Unit, onOpen: (Long) -> Unit,
+    onPdf: () -> Unit, snackbar: SnackbarHostState = remember { SnackbarHostState() }, all: List<Txn> = monthTxns,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf<Category?>(null) }
+    var account by rememberSaveable { mutableStateOf<Account?>(null) }
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
+    val txns = remember(monthTxns, account) { if (account == null) monthTxns else monthTxns.filter { it.account == account } }
     val summary = remember(txns) { summarize(txns) }
     Scaffold(
         topBar = {
             MesecTopBar(stringResource(R.string.tab_transactions), actions = {
+                IconButton(onClick = { query = if (query == null) "" else null }) {
+                    Icon(if (query == null) Icons.Filled.Search else Icons.Filled.Close, contentDescription = stringResource(if (query == null) R.string.search else R.string.search_close))
+                }
                 IconButton(onClick = onPdf) { Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.export_pdf_month)) }
             })
         },
@@ -281,6 +397,10 @@ fun TransactionsContent(
         snackbarHost = { SnackbarHost(snackbar) },
         contentWindowInsets = WindowInsets(0),
     ) { pad ->
+        query?.let { q ->
+            SearchResults(q, { query = it }, all, onOpen, Modifier.padding(pad))
+            return@Scaffold
+        }
         Column(Modifier.padding(pad).fillMaxSize()) {
             BrandHeader {
                 MonthChips(month, onMonth)
@@ -293,6 +413,15 @@ fun TransactionsContent(
             PrimaryTabRow(selectedTabIndex = tab) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.categories)) })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.transactions)) })
+            }
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.s),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                FilterChip(selected = account == null, onClick = { account = null }, label = { Text(stringResource(R.string.all_accounts)) })
+                Account.entries.forEach { a ->
+                    FilterChip(selected = account == a, onClick = { account = a }, label = { Text(stringResource(a.label)) })
+                }
             }
             if (txns.isEmpty()) {
                 EmptyState(stringResource(R.string.txn_empty_title), stringResource(R.string.txn_empty_body))
@@ -364,11 +493,53 @@ private fun TxnList(txns: List<Txn>, filter: Category?, onClearFilter: () -> Uni
     }
 }
 
+/** Hľadanie vo všetkých mesiacoch: poznámka, kategória alebo suma, bez ohľadu na diakritiku. */
 @Composable
-fun TxnRow(txn: Txn, onOpen: (Long) -> Unit) {
+private fun SearchResults(query: String, onQuery: (String) -> Unit, all: List<Txn>, onOpen: (Long) -> Unit, modifier: Modifier) {
+    val res = LocalContext.current.resources
+    val key = searchKey(query.trim())
+    val found = remember(all, key) {
+        if (key.isEmpty()) {
+            emptyList()
+        } else {
+            all.filter { t ->
+                searchKey(t.note).contains(key) || searchKey(res.getString(t.category.label)).contains(key) ||
+                    centsToInput(t.amountCents).contains(key.replace('.', ','))
+            }
+        }
+    }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Column(modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            label = { Text(stringResource(R.string.search)) },
+            placeholder = { Text(stringResource(R.string.search_hint)) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(Spacing.l).focusRequester(focus),
+        )
+        if (key.isNotEmpty()) {
+            Text(
+                if (found.isEmpty()) stringResource(R.string.search_empty) else pluralStringResource(R.plurals.search_results, found.size, found.size),
+                Modifier.padding(horizontal = Spacing.l),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
+            items(found, key = { it.id }) { TxnRow(it, onOpen, withYear = true) }
+        }
+    }
+}
+
+@Composable
+fun TxnRow(txn: Txn, onOpen: (Long) -> Unit, withYear: Boolean = false) {
     val details = listOfNotNull(
-        shortDay(txn.day),
+        if (withYear) fullDay(txn.day) else shortDay(txn.day),
         txn.note.ifBlank { null },
+        if (txn.account != Account.CARD) stringResource(txn.account.label) else null,
         if (txn.recurringId != null) stringResource(R.string.recurring_badge) else null,
     ).joinToString(", ")
     ListItem(
@@ -390,8 +561,7 @@ fun TxnRow(txn: Txn, onOpen: (Long) -> Unit) {
 // ---------- Nový / upraviť pohyb ----------
 
 @Composable
-fun EditScreen(onDone: () -> Unit) {
-    val vm: EditViewModel = viewModel(factory = EditViewModel.Factory)
+fun EditScreen(onDone: () -> Unit, vm: EditViewModel = viewModel(factory = EditViewModel.Factory)) {
     var confirmDelete by remember { mutableStateOf(false) }
     var picker by remember { mutableStateOf(false) }
     Scaffold(
@@ -426,6 +596,11 @@ fun EditScreen(onDone: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             SectionTitle(stringResource(R.string.category))
+            val recent = vm.recent.filter { it.isIncome == vm.income }.take(5)
+            if (recent.size > 1) {
+                Text(stringResource(R.string.recent_categories), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                CategoryChips(recent, vm.category) { vm.category = it }
+            }
             if (vm.income) {
                 CategoryChips(Category.entries.filter { it.isIncome }, vm.category) { vm.category = it }
             } else {
@@ -438,6 +613,12 @@ fun EditScreen(onDone: () -> Unit) {
             OutlinedButton(onClick = { picker = true }) {
                 Icon(Icons.Filled.DateRange, contentDescription = null)
                 Text(fullDay(vm.day), Modifier.padding(start = Spacing.s))
+            }
+            SectionTitle(stringResource(R.string.account))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Account.entries.forEach { a ->
+                    FilterChip(selected = vm.account == a, onClick = { vm.account = a }, label = { Text(stringResource(a.label)) })
+                }
             }
             if (vm.id == 0L) {
                 Row(

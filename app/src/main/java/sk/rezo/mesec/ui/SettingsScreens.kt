@@ -53,7 +53,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import androidx.biometric.BiometricManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Switch
+import sk.rezo.mesec.MainActivity
+import sk.rezo.mesec.MesecApp
 import sk.rezo.mesec.R
+import sk.rezo.mesec.data.Backup
+import sk.rezo.mesec.data.Category
 import sk.rezo.mesec.data.Group
 import sk.rezo.mesec.data.PlanState
 import sk.rezo.mesec.data.Recurring
@@ -102,6 +112,19 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
     var stopping by remember { mutableStateOf<Recurring?>(null) }
     val saved = stringResource(R.string.plan_saved)
     val askNotifications = rememberAskNotifications()
+    val context = LocalContext.current
+    var addingLimit by rememberSaveable { mutableStateOf(false) }
+    // Záloha sa načíta a overí ešte pred potvrdením; nič sa nemení, kým používateľ nepotvrdí
+    var restoring by remember { mutableStateOf<Backup?>(null) }
+    val restoreDone = stringResource(R.string.restore_done)
+    val restoreFailed = stringResource(R.string.restore_failed)
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            vm.loadBackup(context, uri) { b ->
+                if (b == null) scope.launch { snackbar.showSnackbar(restoreFailed) } else restoring = b
+            }
+        }
+    }
 
     Scaffold(
         topBar = { MesecTopBar(stringResource(R.string.tab_settings)) },
@@ -119,6 +142,27 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
                     vm.savePlan(plan.copy(incomeCents = parseCents(income) ?: 0, reserveCents = parseCents(reserve) ?: 0))
                     scope.launch { snackbar.showSnackbar(saved) }
                 }) { Text(stringResource(R.string.plan_save)) }
+            }
+            InfoCard(stringResource(R.string.limits_title)) {
+                Text(stringResource(R.string.limits_body), style = MaterialTheme.typography.bodyMedium)
+                if (plan.limits.isEmpty()) Text(stringResource(R.string.limits_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                plan.limits.entries.sortedBy { it.key.ordinal }.forEach { (c, cents) ->
+                    val name = stringResource(c.label)
+                    ListItem(
+                        headlineContent = { Text(name) },
+                        leadingContent = { CategoryAvatar(c) },
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(formatEur(cents), style = MaterialTheme.typography.titleMedium)
+                                IconButton(onClick = { vm.setLimit(c, null) }) {
+                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.limit_remove_cd, name))
+                                }
+                            }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+                OutlinedButton(onClick = { addingLimit = true }) { Text(stringResource(R.string.limit_add)) }
             }
             InfoCard(stringResource(R.string.reminders_title)) {
                 Text(stringResource(R.string.reminders_body), style = MaterialTheme.typography.bodyMedium)
@@ -154,6 +198,39 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
                 OutlinedButton(onClick = exportPdf, Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_pdf, monthLabel(month))) }
                 OutlinedButton(onClick = exportCsv, Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_csv)) }
                 OutlinedButton(onClick = exportJson, Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_json)) }
+                OutlinedButton(onClick = {
+                    try {
+                        openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
+                    } catch (_: ActivityNotFoundException) {
+                        scope.launch { snackbar.showSnackbar(restoreFailed) }
+                    }
+                }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.restore)) }
+            }
+            InfoCard(stringResource(R.string.lock_title)) {
+                val canLock = remember { BiometricManager.from(context).canAuthenticate(MainActivity.LOCK_AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS }
+                Row(
+                    Modifier.fillMaxWidth().toggleable(
+                        value = plan.lock,
+                        enabled = canLock || plan.lock,
+                        role = Role.Switch,
+                        onValueChange = {
+                            // Zapnutie nezamkne hneď: používateľ práve appku drží v ruke
+                            if (it) (context.applicationContext as? MesecApp)?.unlocked?.value = true
+                            vm.savePlan(plan.copy(lock = it))
+                        },
+                    ).padding(vertical = Spacing.s),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.lock_switch), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(if (canLock) R.string.lock_body else R.string.lock_unavailable),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(checked = plan.lock, onCheckedChange = null, enabled = canLock || plan.lock)
+                }
             }
             InfoCard(stringResource(R.string.guide_title)) {
                 Text(stringResource(R.string.guide_body), style = MaterialTheme.typography.bodyMedium)
@@ -162,6 +239,48 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
             ConsultCard()
             Text(stringResource(R.string.privacy_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+
+    if (addingLimit) {
+        var category by rememberSaveable { mutableStateOf(Category.FOOD) }
+        var menu by remember { mutableStateOf(false) }
+        AmountDialog(
+            title = stringResource(R.string.limit_add),
+            hint = null,
+            label = stringResource(R.string.limit_amount),
+            onDismiss = { addingLimit = false },
+            onConfirm = {
+                vm.setLimit(category, it)
+                addingLimit = false
+                askNotifications()
+            },
+        ) {
+            Box {
+                OutlinedButton(onClick = { menu = true }, Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.category) + ": " + stringResource(category.label))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    Category.entries.filter { !it.isIncome }.forEach { c ->
+                        DropdownMenuItem(text = { Text(stringResource(c.label)) }, onClick = { category = c; menu = false })
+                    }
+                }
+            }
+        }
+    }
+
+    restoring?.let { b ->
+        AlertDialog(
+            onDismissRequest = { restoring = null },
+            title = { Text(stringResource(R.string.restore_title)) },
+            text = { Text(stringResource(R.string.restore_body, b.txns.size, b.recurring.size, b.goals.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    restoring = null
+                    vm.restore(b) { scope.launch { snackbar.showSnackbar(restoreDone) } }
+                }) { Text(stringResource(R.string.restore_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { restoring = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     stopping?.let { r ->
@@ -213,8 +332,8 @@ private fun rememberAskNotifications(): () -> Unit {
 private const val STEPS = 4
 
 @Composable
-fun OnboardingScreen(initial: PlanState, onFinish: (PlanState) -> Unit) {
-    var step by rememberSaveable { mutableIntStateOf(0) }
+fun OnboardingScreen(initial: PlanState, initialStep: Int = 0, onFinish: (PlanState) -> Unit) {
+    var step by rememberSaveable { mutableIntStateOf(initialStep) }
     var mode by rememberSaveable { mutableStateOf(initial.mode) }
     var income by rememberSaveable { mutableStateOf(if (initial.incomeCents > 0) centsToInput(initial.incomeCents) else "") }
     var reserve by rememberSaveable { mutableStateOf(if (initial.reserveCents > 0) centsToInput(initial.reserveCents) else "") }

@@ -15,12 +15,23 @@ android {
         applicationId = "sk.rezo.mesec"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
+    }
+
+    // Upload kľúč pre Google Play prichádza z tajomstiev CI (premenné MESEC_*), nikdy nie je v repozitári
+    signingConfigs {
+        create("upload") {
+            System.getenv("MESEC_KEYSTORE")?.let { storeFile = file(it) }
+            storePassword = System.getenv("MESEC_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("MESEC_KEY_ALIAS")
+            keyPassword = System.getenv("MESEC_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
         release {
+            if (System.getenv("MESEC_KEYSTORE") != null) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -43,6 +54,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

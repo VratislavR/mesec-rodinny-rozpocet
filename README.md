@@ -38,9 +38,21 @@ Poistku, hypotéku, investíciu, nájom či predplatné zadáte raz s prepínač
 
 ### Prehľad výdavkov
 - **Rozdiel** mesiaca veľkým písmom, pod ním výdavky (červené) a príjmy (zelené).
-- **Koláčový graf** kategórií s percentami.
+- **Finančné zdravie** priamo na Prehľade: úroveň 1 až 7 z pohybov mesiaca a rezervy z plánu, s odkazom na podrobnú kalkulačku.
+- **Koláčový graf** kategórií s percentami, **limity výdavkov**, **vývoj** posledných 6 mesiacov a **ciele sporenia**.
 - Záložky **Kategórie / Transakcie**: kategórie zoradené od najväčšej so súčtom a počtom pohybov. Ťuknutím na kategóriu sa zobrazia jej pohyby.
 - Transakcie zoskupené po dňoch, opakované platby sú označené.
+- **Hľadanie** vo všetkých mesiacoch podľa poznámky, kategórie alebo sumy, bez ohľadu na diakritiku.
+- **Účty**: bežný účet, hotovosť a sporiaci účet. Pohyby sa dajú filtrovať podľa účtu.
+
+### Limity, ciele a vývoj
+- **Limity výdavkov** pre kategórie (Nastavenia). Pri 80 percentách a po prekročení príde notifikácia.
+- **Ciele sporenia**: názov, cieľová suma, voliteľný termín a mesačná suma, ktorú treba odkladať. Vklad sa zapíše aj ako výdavok Sporenie.
+- **Vývoj v čase**: graf príjmov a výdavkov za 12 mesiacov a súčty po rokoch.
+
+### Widget a zámok
+- **Widget na ploche**: rozdiel a výdavky tohto mesiaca a tlačidlo Pridať pohyb.
+- **Zámok appky** odtlačkom prsta, tvárou alebo PIN kódom telefónu (androidx.biometric). Po 30 sekundách v pozadí sa appka znovu zamkne.
 
 ### Kalkulačky
 Vzorce zodpovedajú kalkulačkám na webe anitaklimkova.sk (stav 12/2026):
@@ -52,13 +64,16 @@ Vzorce zodpovedajú kalkulačkám na webe anitaklimkova.sk (stav 12/2026):
 | **Finančné zdravie** | 7 úrovní, od finančnej krízy po finančnú slobodu, podľa cash flow, rezervy, investícií a podielu pasívneho príjmu. K tomu odporúčané kroky a 6 ukazovateľov s hodnotením (rezerva, úvery k príjmu, bývanie k príjmu, miera sporenia, pasívny príjem, majetok). |
 | **FIRE a dôchodková renta** | potrebná suma `renta × 12 × roky poberania` a mesačný vklad `cieľ × r / ((1 + r)^n − 1)` pri mesačnom úročení. Navyše pravidlo 4 %: majetok, z ktorého by renta plynula natrvalo. |
 
+Predvolené hodnoty sú bežné sumy slovenskej domácnosti v roku 2026 (napr. bývanie bez hypotéky okolo 330 €/mes. podľa TASR, teplo okolo 1 000 €/rok podľa ÚRSO, ročná diaľničná známka 90 €, priemerná čistá mzda okolo 1 280 €). Kalkulačky si zadané hodnoty pamätajú. Tlačidlo **Pridať do rozpočtu** zapíše vybrané mesačné sumy ako opakované platby od budúceho mesiaca a Finančné zdravie si vie hodnoty **načítať z rozpočtu**.
+
 Pri každej kalkulačke je odkaz na bezplatnú konzultáciu s Anitou.
 
 ### Export a zálohy
 Súbor uložíte, kam chcete: do telefónu, na Disk Google alebo ho pošlete e-mailom (systémový výber súboru, appka nepotrebuje oprávnenia).
 - **PDF report mesiaca** (A4): súhrn, plnenie plánu 10/20/30/40, kategórie a zoznam pohybov.
 - **CSV pre Excel**: bodkočiarka, desatinná čiarka a UTF-8 s BOM, takže sa slovenský Excel otvorí správne. Výdavky sú záporné, stĺpce sú dátum, typ, skupina, kategória, suma a poznámka. Súbor sa hodí aj pre Power Query.
-- **JSON záloha** všetkých údajov: plán, opakované platby a pohyby (`format: "mesec-export"`, `version: 1`, sumy v centoch).
+- **JSON záloha** všetkých údajov: plán s limitmi, ciele, opakované platby a pohyby (`format: "mesec-export"`, `version: 2`, sumy v centoch).
+- **Obnova zo zálohy** (napr. po výmene telefónu): appka súbor najprv celý overí, ukáže, čo obsahuje, a až po potvrdení nahradí údaje. Prečíta aj zálohy verzie 1.
 
 ### Sprievodca a pripomienky
 Pri prvom spustení vás štyri kroky prevedú metódou: čo appka robí, ako chcete appku používať, príjem domácnosti a náhľad plánu s rezervou. Sprievodcu sa dá kedykoľvek spustiť znova.
@@ -91,14 +106,27 @@ Podrobnosti sú v [docs/DESIGN.md](docs/DESIGN.md).
 app/src/main/java/sk/rezo/mesec/
 ├── data/        Model.kt (entity, DAO, opakované platby), Repository.kt, Budget.kt (súčty, formáty, CSV),
 │                Calculators.kt (vzorce kalkulačiek), Export.kt (JSON, PDF)
-├── ui/          BudgetScreens.kt (prehľad, pohyby, úprava), CalculatorScreens.kt, SettingsScreens.kt
-│                (nastavenia, sprievodca), Components.kt, ViewModels.kt, theme/
-├── MainActivity.kt  navigácia a zápis opakovaných platieb pri otvorení appky
+├── ui/          BudgetScreens.kt (prehľad, pohyby, hľadanie, úprava), CalculatorScreens.kt, SettingsScreens.kt
+│                (nastavenia, sprievodca), MoreScreens.kt (ciele, vývoj, zámok), Components.kt, ViewModels.kt, theme/
+├── MainActivity.kt  navigácia, zámok a zápis opakovaných platieb pri otvorení appky
+├── BudgetWidget.kt  widget na ploche
 └── MesecApp.kt      databáza a repozitár
 ```
 
 ## Zostavenie
-Projekt zostavuje GitHub Actions (Gradle 9.9.3, Java 21): unit testy, lint a debug APK. Hotové APK a náhľady obrazoviek si stiahnete z artefaktov behu. Po pridaní značky `v*` (napr. `v1.0.0`) sa APK priloží k vydaniu.
+Projekt zostavuje GitHub Actions (Gradle 9.9.3, Java 21): unit testy, lint, debug APK a kontrolné release zostavenie (R8). Hotové APK a náhľady obrazoviek si stiahnete z artefaktov behu.
+
+### Vydanie pre Google Play
+Po pridaní značky `v*` (napr. `v1.2.0`) CI zostaví **podpísaný AAB** pre Google Play, podpísané APK a `mapping.txt` (na čitateľné chyby v Play Console) a priloží ich k vydaniu na GitHube. Podpisuje upload kľúčom z tajomstiev repozitára, kľúč v repozitári nie je:
+
+| Tajomstvo | Obsah |
+|---|---|
+| `MESEC_KEYSTORE_BASE64` | súbor kľúča `.jks` v base64 |
+| `MESEC_KEYSTORE_PASSWORD` | heslo súboru kľúča |
+| `MESEC_KEY_ALIAS` | alias kľúča |
+| `MESEC_KEY_PASSWORD` | heslo kľúča (pri PKCS12 rovnaké ako heslo súboru) |
+
+V Play Console zapnite Podpisovanie aplikácií Google Play. Google potom aplikáciu podpisuje vlastným kľúčom a stratený upload kľúč sa dá vymeniť.
 
 Lokálne (Android Studio alebo Gradle 9.9.3 a Android SDK):
 
@@ -109,6 +137,8 @@ gradle testDebugUnitTest lintDebug assembleDebug
 Testy:
 - `LogicTest`: vzorce kalkulačiek (overené na predvolených hodnotách webu), úrovne a ukazovatele finančného zdravia, načítanie súm, súčty, CSV a opakované platby (31. deň vo februári, doplnenie viacerých mesiacov), odvody mimo plánu a termíny pripomienok.
 - `ExportTest`: štruktúra JSON zálohy.
+- `FeatureTest`: obnova zálohy (tam a späť, odmietnutie cudzieho súboru), limity, vývoj po mesiacoch a rokoch, mesačný vklad na cieľ, hľadanie bez diakritiky.
+- `MigrationTest`: databáza z verzie 1.1.0 sa otvorí vo verzii 1.2.0 bez straty údajov.
 - `ScreenshotTest`: náhľady obrazoviek cez Robolectric, ukladajú sa do `app/build/screenshots/`.
 
 ## Upozornenie

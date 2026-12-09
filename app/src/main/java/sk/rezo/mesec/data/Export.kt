@@ -12,6 +12,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.io.OutputStream
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 /** Zapíše súbor vybraný cez systémové „Uložiť ako“; false pri chybe, aby UI mohlo ohlásiť zlyhanie. */
@@ -24,11 +25,47 @@ suspend fun writeTo(resolver: ContentResolver, uri: Uri, block: (OutputStream) -
         }
     }
 
-/** Úplná záloha všetkých údajov v čitateľnom JSON. */
-fun toJson(txns: List<Txn>, plan: PlanState, recurring: List<Recurring>): String = JSONObject()
+/** Prečíta súbor vybraný cez systémové „Otvoriť“; null pri chybe alebo podozrivo veľkom súbore. */
+suspend fun readFrom(resolver: ContentResolver, uri: Uri, maxBytes: Int = 20_000_000): String? =
+    withContext(Dispatchers.IO) {
+        try {
+            resolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(64 * 1024)
+                while (out.size() <= maxBytes) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                }
+                if (out.size() > maxBytes) null else out.toString(Charsets.UTF_8.name())
+            }
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+/** Úplná záloha všetkých údajov v čitateľnom JSON; parseBackup ju vie obnoviť. */
+fun toJson(txns: List<Txn>, plan: PlanState, recurring: List<Recurring>, goals: List<Goal> = emptyList()): String = JSONObject()
     .put("format", "mesec-export")
-    .put("version", 1)
-    .put("plan", JSONObject().put("incomeCents", plan.incomeCents).put("reserveCents", plan.reserveCents))
+    .put("version", 2)
+    .put(
+        "plan",
+        JSONObject().put("incomeCents", plan.incomeCents).put("reserveCents", plan.reserveCents)
+            .put("limits", JSONObject().apply { plan.limits.forEach { (c, cents) -> put(c.name, cents) } }),
+    )
+    .put(
+        "goals",
+        JSONArray().apply {
+            goals.forEach { g ->
+                put(
+                    JSONObject().put("id", g.id).put("name", g.name).put("targetCents", g.targetCents).put("savedCents", g.savedCents)
+                        .put("deadline", g.deadline?.let { LocalDate.ofEpochDay(it).toString() } ?: JSONObject.NULL),
+                )
+            }
+        },
+    )
     .put(
         "recurring",
         JSONArray().apply {
@@ -40,7 +77,8 @@ fun toJson(txns: List<Txn>, plan: PlanState, recurring: List<Recurring>): String
                         .put("amountCents", r.amountCents)
                         .put("dayOfMonth", r.dayOfMonth)
                         .put("nextMonth", monthOf(r.nextMonth).toString())
-                        .put("note", r.note),
+                        .put("note", r.note)
+                        .put("account", r.account.name),
                 )
             }
         },
@@ -59,12 +97,72 @@ fun toJson(txns: List<Txn>, plan: PlanState, recurring: List<Recurring>): String
                         .put("group", t.category.group?.name ?: JSONObject.NULL)
                         .put("amountCents", t.amountCents)
                         .put("note", t.note)
-                        .put("recurringId", t.recurringId ?: JSONObject.NULL),
+                        .put("recurringId", t.recurringId ?: JSONObject.NULL)
+                        .put("account", t.account.name),
                 )
             }
         },
     )
     .toString(2)
+
+/** Obsah zálohy pripravený na obnovu. */
+class Backup(val txns: List<Txn>, val recurring: List<Recurring>, val goals: List<Goal>, val plan: PlanState)
+
+/** Kategórie zrušené vo v1.1 (rovnako ako MIGRATION_1_2). */
+private val renamed = mapOf("GOALS" to "SAVING", "RESERVE" to "SAVING")
+
+// IllegalArgumentException pri neznámej kategórii → celá obnova zlyhá a nič sa nezmení
+private fun category(name: String) = Category.valueOf(renamed[name] ?: name)
+
+private fun account(o: JSONObject) = Account.valueOf(o.optString("account", Account.CARD.name))
+
+private fun JSONObject.cents(key: String) = getLong(key).also { require(it >= 0) { "záporná suma" } }
+
+private fun JSONArray?.objects() = this?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.orEmpty()
+
+/**
+ * Prečíta zálohu z toJson (verzia 1 aj 2). Súbor prichádza zvonka, preto sa overuje všetko
+ * a pri akejkoľvek chybe vyhodí výnimku skôr, než sa čokoľvek zmení.
+ */
+fun parseBackup(text: String): Backup {
+    val root = JSONObject(text)
+    require(root.optString("format") == "mesec-export") { "nie je to záloha Mešca" }
+    require(root.optInt("version") in 1..2) { "neznáma verzia zálohy" }
+    val plan = root.getJSONObject("plan")
+    val limits = plan.optJSONObject("limits")?.let { l -> l.keys().asSequence().associate { category(it) to l.cents(it) } }.orEmpty()
+    val txns = root.optJSONArray("transactions").objects().map { o ->
+        Txn(
+            id = o.getLong("id"),
+            amountCents = o.cents("amountCents"),
+            category = category(o.getString("category")),
+            day = LocalDate.parse(o.getString("date")).toEpochDay(),
+            note = o.optString("note"),
+            recurringId = if (o.isNull("recurringId")) null else o.getLong("recurringId"),
+            account = account(o),
+        )
+    }
+    val recurring = root.optJSONArray("recurring").objects().map { o ->
+        Recurring(
+            id = o.getLong("id"),
+            amountCents = o.cents("amountCents"),
+            category = category(o.getString("category")),
+            dayOfMonth = o.getInt("dayOfMonth").also { require(it in 1..31) { "deň mimo mesiaca" } },
+            note = o.optString("note"),
+            nextMonth = YearMonth.parse(o.getString("nextMonth")).index(),
+            account = account(o),
+        )
+    }
+    val goals = root.optJSONArray("goals").objects().map { o ->
+        Goal(
+            id = o.getLong("id"),
+            name = o.getString("name"),
+            targetCents = o.cents("targetCents"),
+            savedCents = o.cents("savedCents"),
+            deadline = if (o.isNull("deadline")) null else LocalDate.parse(o.getString("deadline")).toEpochDay(),
+        )
+    }
+    return Backup(txns, recurring, goals, PlanState(incomeCents = plan.cents("incomeCents"), reserveCents = plan.cents("reserveCents"), limits = limits))
+}
 
 class ReportLabels(
     val title: String,

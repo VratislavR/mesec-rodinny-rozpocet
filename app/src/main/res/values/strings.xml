@@ -363,7 +363,7 @@
     <string name="plan_save">Uložiť plán</string>
     <string name="plan_saved">Plán je uložený.</string>
     <string name="export_title">Export a zálohy</string>
-    <string name="export_body">Súbor uložíte, kam chcete: do telefónu, na Disk Google alebo ho pošlete e-mailom.</string>
+    <string name="export_body">Súbor uložíte, kam chcete: do telefónu, na Disk Google alebo ho pošlete e-mailom. So zálohou JSON prenesiete údaje do nového telefónu.</string>
     <string name="export_pdf">PDF report za %1$s</string>
     <string name="export_csv">Tabuľka pre Excel (CSV)</string>
     <string name="export_json">Záloha všetkých údajov (JSON)</string>
@@ -393,4 +393,109 @@
     <string name="ob_reserve_body">Rezerva by mala pokryť aspoň 6 mesiacov výdavkov. Koľko máte teraz odložené?</string>
     <string name="ob_skip">Preskočiť</string>
     <string name="ob_start">Začať</string>
+
+    <!-- Účty -->
+    <string name="account">Účet</string>
+    <string name="account_card">Bežný účet</string>
+    <string name="account_cash">Hotovosť</string>
+    <string name="account_savings">Sporiaci účet</string>
+    <string name="all_accounts">Všetky účty</string>
+    <string name="recent_categories">Naposledy použité</string>
+
+    <!-- Hľadanie -->
+    <string name="search">Hľadať v pohyboch</string>
+    <string name="search_hint">Poznámka, kategória alebo suma</string>
+    <string name="search_close">Zavrieť hľadanie</string>
+    <string name="search_empty">Nič sme nenašli. Skúste iné slovo alebo sumu.</string>
+    <plurals name="search_results">
+        <item quantity="one">%d pohyb vo všetkých mesiacoch</item>
+        <item quantity="few">%d pohyby vo všetkých mesiacoch</item>
+        <item quantity="many">%d pohybu vo všetkých mesiacoch</item>
+        <item quantity="other">%d pohybov vo všetkých mesiacoch</item>
+    </plurals>
+
+    <!-- Limity -->
+    <string name="channel_limits">Limity výdavkov</string>
+    <string name="limits_title">Limity výdavkov</string>
+    <string name="limits_body">Nastavte si mesačný strop pre kategóriu. Pri 80 percentách a po prekročení vám appka pošle upozornenie.</string>
+    <string name="limits_empty">Zatiaľ bez limitov.</string>
+    <string name="limit_add">Pridať limit</string>
+    <string name="limit_amount">Mesačný limit</string>
+    <string name="limit_remove_cd">Zrušiť limit %1$s</string>
+    <string name="limit_over">nad limit o %1$s</string>
+    <string name="limit_notif_over">%1$s: limit je prekročený</string>
+    <string name="limit_notif_near">%1$s: minuli ste 80 percent limitu</string>
+    <string name="limit_notif_text">Tento mesiac %1$s z limitu %2$s.</string>
+
+    <!-- Finančné zdravie na Prehľade -->
+    <string name="health_card_based">Podľa pohybov za %1$s a rezervy z plánu.</string>
+    <string name="health_card_empty">Zapíšte príjmy a výdavky mesiaca a uvidíte, na ktorej zo 7 úrovní ste.</string>
+    <string name="health_details">Podrobnosti</string>
+    <string name="health_load">Načítať z rozpočtu</string>
+    <string name="health_loaded">Doplnené z pohybov za %1$s.</string>
+
+    <!-- Vývoj -->
+    <string name="trends_title">Vývoj v čase</string>
+    <string name="trends_open">Celý vývoj</string>
+    <string name="trends_months">Posledných 12 mesiacov</string>
+    <string name="trends_years">Po rokoch</string>
+    <string name="trends_average">Priemerné mesačné výdavky %1$s, príjmy %2$s.</string>
+    <string name="trends_empty">Vývoj sa ukáže po prvých pohyboch.</string>
+
+    <!-- Ciele -->
+    <string name="goals_title">Ciele sporenia</string>
+    <string name="goals_empty">Na čo si sporíte? Dovolenka, auto, vlastné bývanie. Pridajte cieľ a uvidíte, koľko ešte chýba.</string>
+    <string name="goals_open">Všetky ciele</string>
+    <string name="goal_add">Pridať cieľ</string>
+    <string name="goal_new">Nový cieľ</string>
+    <string name="goal_edit">Upraviť cieľ</string>
+    <string name="goal_name">Názov cieľa</string>
+    <string name="goal_name_error">Zadajte názov cieľa.</string>
+    <string name="goal_target">Cieľová suma</string>
+    <string name="goal_saved">Už nasporené</string>
+    <string name="goal_deadline">Termín</string>
+    <string name="goal_no_deadline">Bez termínu</string>
+    <string name="goal_deadline_value">do %1$s</string>
+    <string name="goal_monthly">mesačne odkladať %1$s</string>
+    <string name="goal_done">Cieľ je splnený.</string>
+    <string name="goal_deposit">Vložiť</string>
+    <string name="goal_deposit_title">Vklad: %1$s</string>
+    <string name="goal_deposit_hint">Zapíše sa aj ako výdavok Sporenie v rozpočte.</string>
+    <string name="goal_delete">Zmazať cieľ</string>
+    <string name="goal_delete_title">Zmazať cieľ?</string>
+    <string name="goal_delete_body">Cieľ zmizne. Vklady zostanú v pohyboch ako sporenie.</string>
+
+    <!-- Obnova zo zálohy -->
+    <string name="restore">Obnoviť zo zálohy (JSON)</string>
+    <string name="restore_title">Nahradiť údaje zálohou?</string>
+    <string name="restore_body">Záloha obsahuje pohyby: %1$d, opakované platby: %2$d, ciele: %3$d. Všetky súčasné údaje v appke sa nahradia a toto sa nedá vrátiť.</string>
+    <string name="restore_confirm">Nahradiť údaje</string>
+    <string name="restore_done">Údaje sú obnovené zo zálohy.</string>
+    <string name="restore_failed">Tento súbor sa nedá obnoviť. Vyberte zálohu JSON uloženú z Mešca.</string>
+
+    <!-- Zámok -->
+    <string name="lock_title">Zámok appky</string>
+    <string name="lock_switch">Zamykať appku</string>
+    <string name="lock_body">Pri otvorení sa overíte odtlačkom prsta, tvárou alebo zámkom telefónu.</string>
+    <string name="lock_unavailable">Najprv si v telefóne nastavte zámok obrazovky.</string>
+    <string name="lock_prompt_title">Odomknúť Mešec</string>
+    <string name="lock_screen_title">Mešec je zamknutý</string>
+    <string name="lock_screen_body">Vaše financie vidíte len vy.</string>
+    <string name="lock_unlock">Odomknúť</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Rozdiel a výdavky tohto mesiaca a rýchle pridanie pohybu.</string>
+    <string name="widget_add">Pridať pohyb</string>
+    <string name="widget_expenses">Výdavky %1$s</string>
+
+    <!-- Kalkulačky a rozpočet -->
+    <string name="calc_memory_note">Appka si zadané hodnoty pamätá. Predvolené sú bežné sumy slovenskej domácnosti v roku 2026.</string>
+    <string name="calc_to_budget">Pridať do rozpočtu</string>
+    <string name="calc_to_budget_title">Pridať do rozpočtu?</string>
+    <string name="calc_to_budget_body">Vybrané položky sa budú zapisovať ako opakované platby každý mesiac od %1$s. Zastavíte ich v Nastaveniach.</string>
+    <string name="calc_to_budget_add">Pridať</string>
+    <string name="calc_to_budget_done">Pridané medzi opakované platby.</string>
+    <string name="fire_budget_line">Sporenie na dôchodkovú rentu</string>
+    <string name="note_housing">Bývanie: %1$s</string>
+    <string name="note_car">Auto: %1$s</string>
 </resources>

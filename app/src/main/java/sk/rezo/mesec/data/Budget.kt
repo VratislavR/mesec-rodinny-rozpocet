@@ -3,7 +3,9 @@ package sk.rezo.mesec.data
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
+import java.text.Normalizer
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Currency
 import java.util.Locale
@@ -31,6 +33,77 @@ fun categoryTotals(txns: List<Txn>, income: Boolean = false): List<CategoryTotal
     txns.filter { it.category.isIncome == income }.groupBy { it.category }
         .map { (c, list) -> CategoryTotal(c, list.sumOf { it.amountCents }, list.size) }
         .sortedByDescending { it.cents }
+
+data class PeriodTotal(val label: String, val income: Long, val expenses: Long) {
+    val balance get() = income - expenses
+}
+
+/** Posledných count mesiacov končiac mesiacom last, od najstaršieho; prázdne mesiace s nulou. */
+fun monthlyTotals(txns: List<Txn>, last: YearMonth, count: Int): List<Pair<YearMonth, PeriodTotal>> {
+    val byMonth = txns.groupBy { YearMonth.from(LocalDate.ofEpochDay(it.day)) }
+    return (count - 1 downTo 0).map { back ->
+        val m = last.minusMonths(back.toLong())
+        val s = summarize(byMonth[m].orEmpty())
+        m to PeriodTotal(m.toString(), s.income, s.expenses)
+    }
+}
+
+/** Súčty po rokoch, najnovší prvý. */
+fun yearlyTotals(txns: List<Txn>): List<PeriodTotal> =
+    txns.groupBy { LocalDate.ofEpochDay(it.day).year }.toSortedMap(reverseOrder())
+        .map { (year, list) -> summarize(list).let { PeriodTotal(year.toString(), it.income, it.expenses) } }
+
+data class LimitStatus(val category: Category, val spent: Long, val limit: Long) {
+    val over get() = spent > limit
+    val near get() = !over && spent * 10 >= limit * 8
+}
+
+/** Čerpanie limitov v pohyboch jedného mesiaca, najviac prečerpané prvé. */
+fun limitStatus(txns: List<Txn>, limits: Map<Category, Long>): List<LimitStatus> =
+    limits.map { (c, limit) -> LimitStatus(c, txns.filter { it.category == c }.sumOf { it.amountCents }, limit) }
+        .sortedByDescending { it.spent.toDouble() / it.limit }
+
+/**
+ * Polia kalkulačky Finančné zdravie (eurá) z pohybov mesiaca a plánu. Príjem bez pohybov
+ * berie z plánu, úspory z rezervy; investície appka nepozná, preto 0.
+ */
+fun healthInputs(txns: List<Txn>, plan: PlanState): Map<String, Double> {
+    fun sum(pred: (Category) -> Boolean) = txns.filter { pred(it.category) }.sumOf { it.amountCents } / 100.0
+    val passive = setOf(Category.INVEST_INCOME, Category.RENT_INCOME)
+    val benefits = setOf(Category.CHILD_BENEFIT, Category.BENEFITS, Category.PENSION, Category.PARENTAL)
+    var active = sum { it.isIncome && it !in passive && it !in benefits }
+    if (txns.none { it.category.isIncome }) active = plan.incomeCents / 100.0
+    return mapOf(
+        "active" to active,
+        "passive" to sum { it in passive },
+        "benefits" to sum { it in benefits },
+        "savings" to plan.reserveCents / 100.0,
+        "property" to 0.0,
+        "investments" to 0.0,
+        "housing" to sum { it == Category.HOUSING || it == Category.HOME_INSURANCE },
+        "food" to sum { it == Category.FOOD },
+        "transport" to sum { it == Category.TRANSPORT || it == Category.CAR_INSURANCE },
+        "hobby" to sum { it.section == Section.LIFESTYLE },
+        "loans" to sum { it.section == Section.LOANS },
+        "clothes" to sum { it == Category.CLOTHES || it == Category.DRUGSTORE },
+        "insurance" to sum { it == Category.LIFE_INSURANCE || it == Category.INSURANCE },
+        "kids" to sum { it == Category.KIDS },
+    )
+}
+
+/** Výdavky pre kalkulačku zdravia: všetko okrem sporenia, investícií a podnikania (tie nie sú spotreba). */
+val healthExpenseKeys = listOf("housing", "food", "transport", "hobby", "loans", "clothes", "insurance", "kids")
+
+/** Úroveň finančného zdravia z polí healthInputs. */
+fun healthLevel(v: Map<String, Double>): Int {
+    val income = (v["active"] ?: 0.0) + (v["passive"] ?: 0.0) + (v["benefits"] ?: 0.0)
+    val expenses = healthExpenseKeys.sumOf { v[it] ?: 0.0 }
+    return Calc.healthLevel(income, expenses, v["savings"] ?: 0.0, v["investments"] ?: 0.0, v["passive"] ?: 0.0)
+}
+
+/** Text na vyhľadávanie bez diakritiky a veľkých písmen („Kávičky“ nájde „kavicky“). */
+fun searchKey(text: String): String =
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(SK)
 
 /** Cieľ skupiny podľa pravidla 10/20/30/40 z mesačného príjmu. */
 fun Group.target(incomeCents: Long) = incomeCents * share / 100

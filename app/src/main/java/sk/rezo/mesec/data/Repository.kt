@@ -24,7 +24,20 @@ data class PlanState(
     val reserveCents: Long = 0,
     val onboarded: Boolean = false,
     val mode: UsageMode? = null,
+    /** Mesačné limity výdavkov po kategóriách (centy). */
+    val limits: Map<Category, Long> = emptyMap(),
+    /** Zámok appky odtlačkom prsta alebo zámkom telefónu. */
+    val lock: Boolean = false,
 )
+
+/** „FOOD:30000;EATING_OUT:8000“ ↔ mapa; neznáme kategórie (zo starších verzií) sa vynechajú. */
+fun encodeLimits(limits: Map<Category, Long>) = limits.entries.joinToString(";") { "${it.key.name}:${it.value}" }
+
+fun decodeLimits(text: String?): Map<Category, Long> = text.orEmpty().split(';').mapNotNull { part ->
+    val (name, cents) = part.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+    val c = Category.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
+    cents.toLongOrNull()?.takeIf { it > 0 }?.let { c to it }
+}.toMap()
 
 class Plan(context: Context) {
     private val prefs = context.getSharedPreferences("plan", Context.MODE_PRIVATE)
@@ -34,6 +47,8 @@ class Plan(context: Context) {
             prefs.getLong("reserve", 0),
             prefs.getBoolean("onboarded", false),
             prefs.getString("mode", null)?.let { name -> UsageMode.entries.firstOrNull { it.name == name } },
+            decodeLimits(prefs.getString("limits", null)),
+            prefs.getBoolean("lock", false),
         ),
     )
     val state: StateFlow<PlanState> = _state.asStateFlow()
@@ -49,6 +64,8 @@ class Plan(context: Context) {
             putLong("reserve", plan.reserveCents)
             putBoolean("onboarded", plan.onboarded)
             putString("mode", plan.mode?.name)
+            putString("limits", encodeLimits(plan.limits))
+            putBoolean("lock", plan.lock)
         }
         _state.value = plan
     }
@@ -80,4 +97,32 @@ class Repository(private val dao: TxnDao, val plan: Plan) {
     suspend fun stopRecurring(r: Recurring) = dao.deleteRecurring(r)
 
     suspend fun materialize(today: LocalDate = LocalDate.now()) = dao.materialize(today)
+
+    val allTxns = dao.observeAll()
+    suspend fun recentCategories() = dao.recentCategories()
+
+    val goals = dao.observeGoals()
+    suspend fun allGoals() = dao.allGoals()
+    suspend fun saveGoal(goal: Goal) = dao.upsertGoal(goal)
+    suspend fun deleteGoal(goal: Goal) = dao.deleteGoal(goal)
+
+    /** Vklad na cieľ dnes: výdavok „Sporenie“ s názvom cieľa. */
+    suspend fun deposit(goal: Goal, cents: Long, today: LocalDate = LocalDate.now()) =
+        dao.deposit(goal, Txn(amountCents = cents, category = Category.SAVING, day = today.toEpochDay(), note = goal.name))
+
+    /** Mesačné platby z kalkulačky, prvá platba 1. deň budúceho mesiaca (tento mesiac už môže mať skutočné platby). */
+    suspend fun addMonthly(lines: List<Pair<Category, Long>>, notes: List<String>, today: LocalDate = LocalDate.now()) {
+        val start = YearMonth.from(today).plusMonths(1)
+        lines.zip(notes).forEach { (line, note) ->
+            dao.insertRecurring(Recurring(amountCents = line.second, category = line.first, dayOfMonth = 1, note = note, nextMonth = start.index()))
+        }
+    }
+
+    /** Nahradí všetky údaje zálohou. Plán (príjem, rezerva, limity) sa prepíše, nastavenia zariadenia ostanú. */
+    suspend fun restore(backup: Backup) {
+        dao.replaceAll(backup.txns, backup.recurring, backup.goals)
+        val p = plan.state.value
+        plan.save(p.copy(incomeCents = backup.plan.incomeCents, reserveCents = backup.plan.reserveCents, limits = backup.plan.limits, onboarded = true))
+        materialize()
+    }
 }

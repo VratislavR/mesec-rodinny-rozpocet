@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Farby len pre widget (RemoteViews nepozná Compose tému); rovnaké ako Forest a Gold v ui/theme/Color.kt. -->
+<resources>
+    <color name="widget_bg">#FF013220</color>
+    <color name="widget_text">#FFFFFFFF</color>
+    <color name="widget_muted">#FFC8D5CF</color>
+    <color name="widget_accent">#FFC99D49</color>
+</resources>

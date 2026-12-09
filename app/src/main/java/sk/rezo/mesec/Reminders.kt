@@ -13,6 +13,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.annotation.StringRes
+import sk.rezo.mesec.data.Category
 import sk.rezo.mesec.data.Plan
 import sk.rezo.mesec.data.UsageMode
 import java.time.LocalDateTime
@@ -54,29 +56,47 @@ object Reminders {
     }
 
     fun show(context: Context, mode: UsageMode) {
+        val daily = mode == UsageMode.DAILY
+        Notifications.post(
+            context, CHANNEL, R.string.channel_reminders, NOTIFICATION_ID,
+            context.getString(if (daily) R.string.notif_daily_title else R.string.notif_review_title),
+            context.getString(if (daily) R.string.notif_daily_text else R.string.notif_review_text),
+            NotificationCompat.CATEGORY_REMINDER,
+        )
+    }
+}
+
+/** Odoslanie notifikácie; bez povolenia (Android 13+) potichu nič. */
+object Notifications {
+    private const val LIMITS = "limits"
+
+    /** Upozornenie na limit kategórie; id podľa kategórie, aby nové nahradilo staré. */
+    fun limit(context: Context, category: Category, title: String, text: String) =
+        post(context, LIMITS, R.string.channel_limits, 100 + category.ordinal, title, text, NotificationCompat.CATEGORY_STATUS)
+
+    fun post(context: Context, channel: String, @StringRes channelName: Int, id: Int, title: String, text: String, category: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             return
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(channel, context.getString(channelName), NotificationManager.IMPORTANCE_DEFAULT),
         )
-        val daily = mode == UsageMode.DAILY
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.getString(if (daily) R.string.notif_daily_title else R.string.notif_review_title))
-            .setContentText(context.getString(if (daily) R.string.notif_daily_text else R.string.notif_review_text))
+            .setContentTitle(title)
+            .setContentText(text)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(category)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+            NotificationManagerCompat.from(context).notify(id, notification)
         } catch (_: SecurityException) {
             // povolenie mohlo byť odobraté medzi kontrolou a odoslaním
         }

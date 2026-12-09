@@ -46,8 +46,28 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.core.content.edit
+import kotlinx.coroutines.launch
+import sk.rezo.mesec.MesecApp
 import sk.rezo.mesec.R
 import sk.rezo.mesec.data.Calc
+import sk.rezo.mesec.data.Category
+import sk.rezo.mesec.data.healthExpenseKeys
+import sk.rezo.mesec.data.healthInputs
+import java.time.YearMonth
 import sk.rezo.mesec.data.SK
 import sk.rezo.mesec.data.formatEur
 import sk.rezo.mesec.data.numberToInput
@@ -123,6 +143,7 @@ private fun CalcScaffold(
             BrandHeader { GlassCard(content = summary) }
             Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 content()
+                Text(stringResource(R.string.calc_memory_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(R.string.calc_disclaimer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ConsultCard()
             }
@@ -141,6 +162,89 @@ private typealias Values = Map<String, String>
 
 private fun defaults(vararg pairs: Pair<String, Double>): Values = pairs.associate { (k, v) -> k to numberToInput(v) }
 
+@Composable
+private fun calcPrefs(): SharedPreferences {
+    val context = LocalContext.current
+    return remember { context.getSharedPreferences("calculators", Context.MODE_PRIVATE) }
+}
+
+/** Kalkulačka si pamätá zadané hodnoty v telefóne pod kľúčmi „<kalkulačka>.<pole>“. */
+@Composable
+private fun rememberValues(name: String, defaults: Values): MutableState<Values> {
+    val prefs = calcPrefs()
+    val state = rememberSaveable { mutableStateOf(defaults.mapValues { (k, v) -> prefs.getString("$name.$k", null) ?: v }) }
+    LaunchedEffect(state.value) { prefs.edit { state.value.forEach { (k, v) -> putString("$name.$k", v) } } }
+    return state
+}
+
+@Composable
+private fun rememberFlag(key: String, default: Boolean): MutableState<Boolean> {
+    val prefs = calcPrefs()
+    val state = rememberSaveable { mutableStateOf(prefs.getBoolean(key, default)) }
+    LaunchedEffect(state.value) { prefs.edit { putBoolean(key, state.value) } }
+    return state
+}
+
+@Composable
+private fun rememberSlider(key: String, default: Float): MutableFloatState {
+    val prefs = calcPrefs()
+    val state = rememberSaveable { mutableFloatStateOf(prefs.getFloat(key, default)) }
+    LaunchedEffect(state.floatValue) { prefs.edit { putFloat(key, state.floatValue) } }
+    return state
+}
+
+private class BudgetLine(val label: String, val category: Category, amount: Double) {
+    val cents = Math.round(amount * 100)
+}
+
+/** Pridá vybrané mesačné sumy kalkulačky do rozpočtu ako opakované platby od budúceho mesiaca. */
+@Composable
+private fun ToBudget(lines: List<BudgetLine>) {
+    // V náhľadoch a testoch bez MesecApp nie je kam pridávať
+    val repository = (LocalContext.current.applicationContext as? MesecApp)?.repository ?: return
+    val shown = lines.filter { it.cents > 0 }
+    var open by rememberSaveable { mutableStateOf(false) }
+    var added by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    if (shown.isEmpty()) return
+    OutlinedButton(onClick = { open = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.calc_to_budget)) }
+    if (added) Text(stringResource(R.string.calc_to_budget_done), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+    if (!open) return
+    var selected by remember { mutableStateOf(shown.indices.toSet()) }
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.calc_to_budget_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.calc_to_budget_body, monthLabel(YearMonth.now().plusMonths(1))), style = MaterialTheme.typography.bodyMedium)
+                shown.forEachIndexed { i, l ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .toggleable(value = i in selected, role = Role.Checkbox, onValueChange = { selected = if (it) selected + i else selected - i })
+                            .padding(vertical = Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = i in selected, onCheckedChange = null)
+                        Text(l.label, Modifier.weight(1f).padding(horizontal = Spacing.s))
+                        Text(formatEur(l.cents))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = selected.isNotEmpty(), onClick = {
+                val chosen = shown.filterIndexed { i, _ -> i in selected }
+                open = false
+                scope.launch {
+                    repository.addMonthly(chosen.map { it.category to it.cents }, chosen.map { it.label })
+                    added = true
+                }
+            }) { Text(stringResource(R.string.calc_to_budget_add)) }
+        },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
 private fun Values.num(key: String) = parseNumber(this[key].orEmpty())
 
 @Composable
@@ -149,19 +253,32 @@ private fun Field(values: Values, onChange: (Values) -> Unit, key: String, @Stri
 
 // ---------- Bývanie ----------
 
+// Bežné sumy pre byt 2–3 izby v roku 2026 (TASR: bývanie bez hypotéky okolo 330 €/mes.,
+// ÚRSO: teplo okolo 1 000 €/rok, priemerná hypotéka okolo 550 €/mes.). Používateľ ich prepíše svojimi.
 private val housingDefaults = defaults(
-    "rent" to 0.0, "installment" to 0.0, "tax" to 0.0, "fund" to 0.0, "association" to 0.0,
-    "electricity" to 60.0, "gas" to 40.0, "heating" to 0.0, "water" to 15.0, "sewage" to 10.0,
-    "insurance" to 120.0, "internet" to 25.0, "waste" to 60.0, "maintenance" to 0.0, "other" to 0.0,
+    "rent" to 650.0, "installment" to 550.0, "tax" to 60.0, "fund" to 45.0, "association" to 15.0,
+    "electricity" to 40.0, "gas" to 15.0, "heating" to 80.0, "water" to 18.0, "sewage" to 15.0,
+    "insurance" to 120.0, "internet" to 25.0, "waste" to 70.0, "maintenance" to 300.0, "other" to 0.0,
 )
 
 @Composable
 fun HousingCalculator(onBack: () -> Unit) {
-    var values by rememberSaveable { mutableStateOf(housingDefaults) }
-    var flat by rememberSaveable { mutableStateOf(true) }
-    var owner by rememberSaveable { mutableStateOf(true) }
-    var loan by rememberSaveable { mutableStateOf(false) }
+    var values by rememberValues("housing", housingDefaults)
+    var flat by rememberFlag("housing.flat", true)
+    var owner by rememberFlag("housing.owner", true)
+    var loan by rememberFlag("housing.loan", false)
     val parts = Calc.housing(flat, owner, loan) { values.num(it) }
+    val names = stringArrayResource(R.array.housing_parts)
+    val installment = if (owner && loan) values.num("installment") else 0.0
+    val lines = listOf(
+        BudgetLine(stringResource(R.string.note_housing, stringResource(R.string.f_installment)), Category.MORTGAGE, installment),
+        BudgetLine(stringResource(R.string.note_housing, names[0]), Category.HOUSING, parts[0] - installment),
+        BudgetLine(stringResource(R.string.note_housing, names[1]), Category.HOUSING, parts[1]),
+        BudgetLine(stringResource(R.string.note_housing, names[2]), Category.HOME_INSURANCE, parts[2]),
+        BudgetLine(stringResource(R.string.note_housing, names[3]), Category.PHONE, parts[3]),
+        BudgetLine(stringResource(R.string.note_housing, names[4]), Category.HOUSING, parts[4]),
+        BudgetLine(stringResource(R.string.note_housing, names[5]), Category.HOUSING, parts[5]),
+    )
     val total = parts.sum()
     val set = { v: Values -> values = v }
     CalcScaffold(
@@ -191,25 +308,31 @@ fun HousingCalculator(onBack: () -> Unit) {
         Field(values, set, "waste", R.string.f_waste)
         Field(values, set, "maintenance", R.string.f_maintenance)
         Field(values, set, "other", R.string.f_other_monthly)
-        BreakdownCard(stringResource(R.string.breakdown), stringArrayResource(R.array.housing_parts).zip(parts))
+        BreakdownCard(stringResource(R.string.breakdown), names.zip(parts))
+        ToBudget(lines)
     }
 }
 
 // ---------- Auto ----------
 
+// Bežné auto nižšej strednej triedy, 15 000 km ročne; ročná diaľničná známka 2026 stojí 90 €.
 private val carDefaults = defaults(
-    "pzp" to 180.0, "casco" to 0.0, "tyreChange" to 60.0, "tyres" to 0.0, "fuel" to 120.0,
-    "vignette" to 50.0, "service" to 200.0, "maintenance" to 80.0, "cleaning" to 10.0, "parking" to 0.0,
-    "stk" to 50.0, "fluids" to 20.0, "other" to 0.0, "price" to 15000.0, "residual" to 2000.0, "installment" to 0.0,
+    "pzp" to 170.0, "casco" to 0.0, "tyreChange" to 50.0, "tyres" to 120.0, "fuel" to 130.0,
+    "vignette" to 90.0, "service" to 250.0, "maintenance" to 100.0, "cleaning" to 10.0, "parking" to 0.0,
+    "stk" to 75.0, "fluids" to 30.0, "other" to 0.0, "price" to 15000.0, "residual" to 4000.0, "installment" to 280.0,
 )
 
 @Composable
 fun CarCalculator(onBack: () -> Unit) {
-    var values by rememberSaveable { mutableStateOf(carDefaults) }
-    var cash by rememberSaveable { mutableStateOf(true) }
-    var years by rememberSaveable { mutableFloatStateOf(10f) }
-    var km by rememberSaveable { mutableFloatStateOf(15000f) }
+    var values by rememberValues("car", carDefaults)
+    var cash by rememberFlag("car.cash", true)
+    var years by rememberSlider("car.years", 10f)
+    var km by rememberSlider("car.km", 15000f)
     val parts = Calc.car(cash, years.roundToInt()) { values.num(it) }
+    val names = stringArrayResource(R.array.car_parts)
+    // Strata hodnoty pri kúpe za hotovosť nie je platba, do rozpočtu ide len splátka
+    val lines = listOf(Category.CAR_INSURANCE, Category.TRANSPORT, Category.TRANSPORT, Category.TRANSPORT, Category.TRANSPORT, Category.CAR_LOAN)
+        .mapIndexed { i, c -> BudgetLine(stringResource(R.string.note_car, names[i]), c, if (i == 5 && cash) 0.0 else parts[i]) }
     val total = parts.sum()
     val perKm = Calc.costPerKm(total, km.roundToInt())
     val set = { v: Values -> values = v }
@@ -247,22 +370,29 @@ fun CarCalculator(onBack: () -> Unit) {
             Field(values, set, "installment", R.string.f_car_installment)
         }
         LabeledSlider(stringResource(R.string.f_km), stringResource(R.string.km_value, String.format(SK, "%,d", km.roundToInt())), km, { km = it }, 1000f..60000f, steps = 58)
-        BreakdownCard(stringResource(R.string.breakdown), stringArrayResource(R.array.car_parts).zip(parts))
+        BreakdownCard(stringResource(R.string.breakdown), names.zip(parts))
+        ToBudget(lines)
     }
 }
 
 // ---------- Finančné zdravie ----------
 
-private val healthKeys = listOf("active", "passive", "benefits", "savings", "property", "investments", "housing", "food", "transport", "hobby", "loans", "clothes", "insurance", "kids")
-private val healthDefaults: Values = healthKeys.associateWith { "" }
-private val expenseKeys = listOf("housing", "food", "transport", "hobby", "loans", "clothes", "insurance", "kids")
+// Jednotlivec s priemernou čistou mzdou okolo 1 280 € (ŠÚ SR, hrubá 1 707 €) a bežnými výdavkami.
+private val healthDefaults = defaults(
+    "active" to 1280.0, "passive" to 0.0, "benefits" to 0.0, "savings" to 3000.0, "property" to 0.0, "investments" to 0.0,
+    "housing" to 330.0, "food" to 250.0, "transport" to 150.0, "hobby" to 100.0, "loans" to 0.0, "clothes" to 60.0,
+    "insurance" to 40.0, "kids" to 0.0,
+)
 
 @Composable
 fun HealthCalculator(onBack: () -> Unit) {
-    var values by rememberSaveable { mutableStateOf(healthDefaults) }
+    var values by rememberValues("health", healthDefaults)
     val set = { v: Values -> values = v }
+    val repository = (LocalContext.current.applicationContext as? MesecApp)?.repository
+    val scope = rememberCoroutineScope()
+    var loadedFrom by rememberSaveable { mutableStateOf<String?>(null) }
     val income = values.num("active") + values.num("passive") + values.num("benefits")
-    val expenses = expenseKeys.sumOf { values.num(it) }
+    val expenses = healthExpenseKeys.sumOf { values.num(it) }
     val filled = income > 0 || expenses > 0
     val level = Calc.healthLevel(income, expenses, values.num("savings"), values.num("investments"), values.num("passive"))
     val titles = stringArrayResource(R.array.health_level_titles)
@@ -285,6 +415,22 @@ fun HealthCalculator(onBack: () -> Unit) {
             }
         },
     ) {
+        if (repository != null) {
+            // Aktuálny mesiac; ak je ešte prázdny, predchádzajúci
+            OutlinedButton(onClick = {
+                scope.launch {
+                    var month = YearMonth.now()
+                    var txns = repository.month(month)
+                    if (txns.isEmpty()) {
+                        month = month.minusMonths(1)
+                        txns = repository.month(month)
+                    }
+                    values = values + healthInputs(txns, repository.plan.state.value).mapValues { numberToInput(it.value) }
+                    loadedFrom = monthLabel(month)
+                }
+            }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.health_load)) }
+            loadedFrom?.let { Text(stringResource(R.string.health_loaded, it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
         SectionTitle(stringResource(R.string.health_income))
         Field(values, set, "active", R.string.f_active)
         Field(values, set, "passive", R.string.f_passive)
@@ -373,10 +519,10 @@ private fun RatiosCard(ratios: List<Calc.Ratio>) {
 
 @Composable
 fun FireCalculator(onBack: () -> Unit) {
-    var rent by rememberSaveable { mutableFloatStateOf(800f) }
-    var payout by rememberSaveable { mutableFloatStateOf(25f) }
-    var ret by rememberSaveable { mutableFloatStateOf(8f) }
-    var years by rememberSaveable { mutableFloatStateOf(15f) }
+    var rent by rememberSlider("fire.rent", 800f)
+    var payout by rememberSlider("fire.payout", 25f)
+    var ret by rememberSlider("fire.return", 8f)
+    var years by rememberSlider("fire.years", 15f)
     val result = Calc.rent(rent.toDouble(), payout.roundToInt(), ret.toDouble(), years.roundToInt())
     val fire = Calc.fireNumber(rent.toDouble())
     val fireMonthly = Calc.monthlySaving(fire, ret.toDouble(), years.roundToInt())
@@ -396,5 +542,6 @@ fun FireCalculator(onBack: () -> Unit) {
             LegendRow(MesecTheme.brand.accent, stringResource(R.string.fire_rule_capital), eur(fire))
             LegendRow(MesecTheme.brand.chart[0], stringResource(R.string.fire_rule_monthly), formatEur(fireMonthly, decimals = 2))
         }
+        ToBudget(listOf(BudgetLine(stringResource(R.string.fire_budget_line), Category.INVESTING, result.monthly)))
     }
 }
