@@ -15,8 +15,8 @@ android {
         applicationId = "sk.rezo.mesec"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
     }
 
     // Upload kľúč pre Google Play prichádza z tajomstiev CI (premenné MESEC_*), nikdy nie je v repozitári
