@@ -81,6 +81,9 @@ import java.time.format.DateTimeFormatter
 
 const val CONSULT_URL = "https://www.anitaklimkova.sk/kontakt/"
 
+/** Zásady ochrany súkromia na GitHub Pages (docs/privacy/index.html), rovnaký odkaz je v Google Play. */
+const val PRIVACY_URL = "https://vratislavr.github.io/mesec-rodinny-rozpocet/privacy/"
+
 /** Zelená horná lišta ako hlavička webu; stavový riadok je preto vždy nad zelenou. */
 @Composable
 fun MesecTopBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {

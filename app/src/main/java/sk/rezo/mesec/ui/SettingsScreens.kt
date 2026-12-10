@@ -243,6 +243,7 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
             FeedbackCard()
             ConsultCard()
             Text(stringResource(R.string.privacy_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { context.openUrl(PRIVACY_URL) }) { Text(stringResource(R.string.privacy_policy)) }
         }
     }
 

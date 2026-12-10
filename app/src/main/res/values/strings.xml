@@ -376,6 +376,7 @@
     <string name="guide_body">Znova nastavte príjem a rezervu krok za krokom.</string>
     <string name="guide_open">Spustiť sprievodcu</string>
     <string name="privacy_note">Údaje zostávajú len v tomto telefóne. Appka nepotrebuje internet, účet ani prístup k banke.</string>
+    <string name="privacy_policy">Zásady ochrany súkromia</string>
 
     <!-- Sprievodca -->
     <string name="ob_step">Krok %1$d z %2$d</string>
