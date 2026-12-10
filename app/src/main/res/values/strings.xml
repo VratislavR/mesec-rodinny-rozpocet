@@ -575,7 +575,7 @@
     <string name="latte_month">Za mesiac miniete</string>
     <string name="latte_year">Za rok %1$s</string>
     <string name="latte_5_years">Za 5 rokov %1$s</string>
-    <string name="latte_invested">Keby ste túto sumu 10 rokov investovali so zhodnotením 6 % ročne, mali by ste %1$s.</string>
+    <string name="latte_invested">Keby ste túto sumu 10 rokov investovali so zhodnotením 6 %% ročne, mali by ste %1$s.</string>
     <string name="latte_budget_line">Latte faktor</string>
 
     <string name="f_inflation">Ročná inflácia</string>
