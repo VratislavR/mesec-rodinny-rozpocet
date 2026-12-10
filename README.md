@@ -20,10 +20,10 @@
 
   | Sekcia | Kategórie | Plán |
   |---|---|---|
-  | Sporenie a investovanie | investícia, sporenie | aspoň 10 % |
-  | Poistenie a zabezpečenie príjmu | životné poistenie, poistenie auta, poistenie nehnuteľnosti, iné poistenie | aspoň 20 % |
-  | Úvery a hypotéky | hypotéka, spotrebný úver, úver na auto, leasing, kreditná karta / povolené prečerpanie, iný úver | najviac 30 % |
-  | Bežné výdavky | bývanie a energie, potraviny, drogéria, doprava a auto, deti, zdravie a lieky, telefón a internet, oblečenie, domáce zvieratá, iné | najviac 40 % spolu so životným štýlom |
+  | Sporenie | sporenie | aspoň 10 % |
+  | Poistenie, investície a zabezpečenie príjmu | investícia, III. pilier (DDS), životné poistenie, poistenie auta, poistenie nehnuteľnosti, iné poistenie | aspoň 20 % |
+  | Bývanie, hypotéka a úvery (skupina Bývanie) | bývanie a energie (aj nájom), hypotéka, spotrebný úver, úver na auto, leasing, kreditná karta / povolené prečerpanie, iný úver | najviac 30 % |
+  | Bežné výdavky | potraviny, drogéria, doprava a auto, deti, zdravie a lieky, telefón a internet, oblečenie, domáce zvieratá, iné | najviac 40 % spolu so životným štýlom |
   | Výdavky na životný štýl | reštaurácie a kávičky, predplatné, zábava a voľný čas, darčeky, dovolenky a výlety, starostlivosť o seba, iné | |
   | Výdavky na podnikanie | zdravotné odvody, sociálne odvody, daň / preddavky na daň, iné náklady na podnikanie | mimo plánu |
 
@@ -43,7 +43,14 @@ Poistku, hypotéku, investíciu, nájom či predplatné zadáte raz s prepínač
 - Záložky **Kategórie / Transakcie**: kategórie zoradené od najväčšej so súčtom a počtom pohybov. Ťuknutím na kategóriu sa zobrazia jej pohyby.
 - Transakcie zoskupené po dňoch, opakované platby sú označené.
 - **Hľadanie** vo všetkých mesiacoch podľa poznámky, kategórie alebo sumy, bez ohľadu na diakritiku.
-- **Účty**: bežný účet, hotovosť a sporiaci účet. Pohyby sa dajú filtrovať podľa účtu.
+- **Odkiaľ boli náklady hradené**: pri pohybe vyberiete bežný účet alebo sporiaci účet.
+- Na úvodnej obrazovke je upozornenie, že údaje sú len v telefóne a appka nie je prepojená s bankou ani internetom.
+
+### Sporenie a investície
+- Sporiaci účet, investície, **II. pilier** a **III. pilier**: aktuálna hodnota z výpisu a aktuálne ročné zhodnotenie v %.
+- Pri II. pilieri mesačný príspevok zo mzdy, pri III. pilieri **príspevok zamestnávateľa**.
+- **Prepojenie s opakovanými platbami**, ktoré do účtu posielate (napr. mesačná investícia do ETF). Appka ukáže, koľko mesačne do účtu ide, a odhadne hodnotu o rok.
+- Investičné účty a piliere sa započítajú do finančného zdravia.
 
 ### Limity, ciele a vývoj
 - **Limity výdavkov** pre kategórie (Nastavenia). Pri 80 percentách a po prekročení príde notifikácia.
@@ -63,6 +70,11 @@ Vzorce zodpovedajú kalkulačkám na webe anitaklimkova.sk (stav 12/2026):
 | **Náklady na auto** | poistenie, pneumatiky, palivo, servis, poplatky (STK / 24) a strata hodnoty `(cena − zostatková hodnota) / roky / 12` alebo splátka úveru. Výsledkom je cena za mesiac, za rok aj za kilometer. |
 | **Finančné zdravie** | 7 úrovní, od finančnej krízy po finančnú slobodu, podľa cash flow, rezervy, investícií a podielu pasívneho príjmu. K tomu odporúčané kroky a 6 ukazovateľov s hodnotením (rezerva, úvery k príjmu, bývanie k príjmu, miera sporenia, pasívny príjem, majetok). |
 | **FIRE a dôchodková renta** | potrebná suma `renta × 12 × roky poberania` a mesačný vklad `cieľ × r / ((1 + r)^n − 1)` pri mesačnom úročení. Navyše pravidlo 4 %: majetok, z ktorého by renta plynula natrvalo. |
+| **Hrubá mzda na čistú** | pravidlá 2026: odvody 9,4 % (strop 16 764 €) a 5 %, nezdaniteľná časť 497,23 € (krátená nad 2 173,59 €), pásma dane 19/25/30/35 %, daňový bonus 100 € / 50 € na dieťa s krátením nad 2 286 € a limitom 29 až 64 % základu. |
+| **Latte faktor** | `cena × koľkokrát × obdobie` (deň 30,416, týždeň 4, mesiac 1), za rok, za 5 rokov a hodnota pri investovaní na 10 rokov. |
+| **Inflačná kalkulačka** | `suma / (1 + i)^n`, potrebná suma `suma × (1 + i)^n` a porovnanie šiestich typov investícií ako na webe. |
+| **Refinancovanie hypotéky** | anuitná splátka pri starej a novej sadzbe, úspora `(rozdiel × 12 × roky)` ako na webe a navyše úspora po odpočítaní nákladov. |
+| **Test typu investora, kvíz finančnej gramotnosti** | odkaz na web anitaklimkova.sk. |
 
 Predvolené hodnoty sú bežné sumy slovenskej domácnosti v roku 2026 (napr. bývanie bez hypotéky okolo 330 €/mes. podľa TASR, teplo okolo 1 000 €/rok podľa ÚRSO, ročná diaľničná známka 90 €, priemerná čistá mzda okolo 1 280 €). Kalkulačky si zadané hodnoty pamätajú. Tlačidlo **Pridať do rozpočtu** zapíše vybrané mesačné sumy ako opakované platby od budúceho mesiaca a Finančné zdravie si vie hodnoty **načítať z rozpočtu**.
 
@@ -72,7 +84,8 @@ Pri každej kalkulačke je odkaz na bezplatnú konzultáciu s Anitou.
 Súbor uložíte, kam chcete: do telefónu, na Disk Google alebo ho pošlete e-mailom (systémový výber súboru, appka nepotrebuje oprávnenia).
 - **PDF report mesiaca** (A4): súhrn, plnenie plánu 10/20/30/40, kategórie a zoznam pohybov.
 - **CSV pre Excel**: bodkočiarka, desatinná čiarka a UTF-8 s BOM, takže sa slovenský Excel otvorí správne. Výdavky sú záporné, stĺpce sú dátum, typ, skupina, kategória, suma a poznámka. Súbor sa hodí aj pre Power Query.
-- **JSON záloha** všetkých údajov: plán s limitmi, ciele, opakované platby a pohyby (`format: "mesec-export"`, `version: 2`, sumy v centoch).
+- **JSON záloha** všetkých údajov: plán s limitmi, ciele, sporiace a investičné účty, opakované platby a pohyby (`format: "mesec-export"`, `version: 3`, sumy v centoch).
+- **Napíšte nám**: v Nastaveniach a na konci Prehľadu otvorí e-mail na info@anitaklimkova.sk s verziou appky v predmete.
 - **Obnova zo zálohy** (napr. po výmene telefónu): appka súbor najprv celý overí, ukáže, čo obsahuje, a až po potvrdení nahradí údaje. Prečíta aj zálohy verzie 1.
 
 ### Sprievodca a pripomienky

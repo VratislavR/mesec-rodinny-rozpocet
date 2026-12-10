@@ -118,9 +118,14 @@ class Repository(private val dao: TxnDao, val plan: Plan) {
         }
     }
 
+    val funds = dao.observeFunds()
+    suspend fun allFunds() = dao.allFunds()
+    suspend fun saveFund(fund: Fund, linkedRecurring: List<Long>) = dao.saveFund(fund, linkedRecurring)
+    suspend fun deleteFund(fund: Fund) = dao.deleteFund(fund)
+
     /** Nahradí všetky údaje zálohou. Plán (príjem, rezerva, limity) sa prepíše, nastavenia zariadenia ostanú. */
     suspend fun restore(backup: Backup) {
-        dao.replaceAll(backup.txns, backup.recurring, backup.goals)
+        dao.replaceAll(backup.txns, backup.recurring, backup.goals, backup.funds)
         val p = plan.state.value
         plan.save(p.copy(incomeCents = backup.plan.incomeCents, reserveCents = backup.plan.reserveCents, limits = backup.plan.limits, onboarded = true))
         materialize()

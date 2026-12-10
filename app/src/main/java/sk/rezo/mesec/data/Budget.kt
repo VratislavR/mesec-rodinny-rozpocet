@@ -65,9 +65,9 @@ fun limitStatus(txns: List<Txn>, limits: Map<Category, Long>): List<LimitStatus>
 
 /**
  * Polia kalkulačky Finančné zdravie (eurá) z pohybov mesiaca a plánu. Príjem bez pohybov
- * berie z plánu, úspory z rezervy; investície appka nepozná, preto 0.
+ * berie z plánu, úspory z rezervy, investície z investičných účtov a dôchodkových pilierov.
  */
-fun healthInputs(txns: List<Txn>, plan: PlanState): Map<String, Double> {
+fun healthInputs(txns: List<Txn>, plan: PlanState, funds: List<Fund> = emptyList()): Map<String, Double> {
     fun sum(pred: (Category) -> Boolean) = txns.filter { pred(it.category) }.sumOf { it.amountCents } / 100.0
     val passive = setOf(Category.INVEST_INCOME, Category.RENT_INCOME)
     val benefits = setOf(Category.CHILD_BENEFIT, Category.BENEFITS, Category.PENSION, Category.PARENTAL)
@@ -79,12 +79,13 @@ fun healthInputs(txns: List<Txn>, plan: PlanState): Map<String, Double> {
         "benefits" to sum { it in benefits },
         "savings" to plan.reserveCents / 100.0,
         "property" to 0.0,
-        "investments" to 0.0,
+        "investments" to funds.filter { it.kind != FundKind.SAVINGS }.sumOf { it.valueCents } / 100.0,
         "housing" to sum { it == Category.HOUSING || it == Category.HOME_INSURANCE },
         "food" to sum { it == Category.FOOD },
         "transport" to sum { it == Category.TRANSPORT || it == Category.CAR_INSURANCE },
         "hobby" to sum { it.section == Section.LIFESTYLE },
-        "loans" to sum { it.section == Section.LOANS },
+        // nájom a energie sú od 1.3 v sekcii Bývanie spolu s úvermi, do úverov nepatria
+        "loans" to sum { it.section == Section.LOANS && it != Category.HOUSING },
         "clothes" to sum { it == Category.CLOTHES || it == Category.DRUGSTORE },
         "insurance" to sum { it == Category.LIFE_INSURANCE || it == Category.INSURANCE },
         "kids" to sum { it == Category.KIDS },

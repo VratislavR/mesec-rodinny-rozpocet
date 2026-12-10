@@ -32,8 +32,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.ui.draw.clip
 import sk.rezo.mesec.data.Account
+import sk.rezo.mesec.data.Fund
 import sk.rezo.mesec.data.Goal
+import sk.rezo.mesec.data.Recurring
 import sk.rezo.mesec.data.LimitStatus
 import sk.rezo.mesec.data.centsToInput
 import sk.rezo.mesec.data.healthInputs
@@ -122,6 +126,7 @@ class HomeActions(
     val onHealth: () -> Unit = {},
     val onTrends: () -> Unit = {},
     val onGoals: () -> Unit = {},
+    val onFunds: () -> Unit = {},
 )
 
 @Composable
@@ -131,13 +136,16 @@ fun HomeScreen(vm: MainViewModel, actions: HomeActions) {
     val all by vm.all.collectAsStateWithLifecycle()
     val plan by vm.plan.collectAsStateWithLifecycle()
     val goals by vm.goals.collectAsStateWithLifecycle()
-    HomeContent(month, txns, all, plan, goals, vm::selectMonth, actions)
+    val funds by vm.funds.collectAsStateWithLifecycle()
+    val recurring by vm.recurring.collectAsStateWithLifecycle()
+    HomeContent(month, txns, all, plan, goals, vm::selectMonth, actions, funds, recurring)
 }
 
 @Composable
 fun HomeContent(
     month: YearMonth, txns: List<Txn>, all: List<Txn>, plan: PlanState, goals: List<Goal>,
     onMonth: (YearMonth) -> Unit, actions: HomeActions,
+    funds: List<Fund> = emptyList(), recurring: List<Recurring> = emptyList(),
 ) {
     val onAdd = actions.onAdd
     val onOpen = actions.onOpen
@@ -161,7 +169,8 @@ fun HomeContent(
                     BalanceGlass(summary)
                 }
             }
-            item { HealthCard(txns, plan, month, actions.onHealth, side) }
+            item { PrivacyNote(side) }
+            item { HealthCard(txns, plan, month, actions.onHealth, side, funds) }
             item { CategoriesCard(totals, summary.expenses, side) }
             if (limits.isNotEmpty()) item { LimitsCard(limits, side) }
             item { PlanCard(summary, plan, onPlan, side) }
@@ -186,6 +195,15 @@ fun HomeContent(
                     }
                 }
             }
+            item {
+                InfoCard(stringResource(R.string.funds_title), side, action = { TextButton(onClick = actions.onFunds) { Text(stringResource(R.string.funds_open)) } }) {
+                    if (funds.isEmpty()) {
+                        Text(stringResource(R.string.funds_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        FundsSummary(funds, recurring)
+                    }
+                }
+            }
             item { ReserveCard(summary, plan, side) }
             item {
                 InfoCard(stringResource(R.string.recent_title), side, action = { TextButton(onClick = onAll) { Text(stringResource(R.string.show_all)) } }) {
@@ -197,7 +215,21 @@ fun HomeContent(
                 }
             }
             item { ConsultCard(side) }
+            item { FeedbackCard(side) }
         }
+    }
+}
+
+/** Upokojenie hneď na úvod: údaje neopúšťajú telefón. */
+@Composable
+private fun PrivacyNote(modifier: Modifier) {
+    Row(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primaryContainer).padding(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(stringResource(R.string.home_privacy), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
 
@@ -244,8 +276,8 @@ private fun CategoriesCard(totals: List<CategoryTotal>, expenses: Long, modifier
 
 /** Stav finančného zdravia z pohybov mesiaca a plánu, rovnaké úrovne ako kalkulačka. */
 @Composable
-private fun HealthCard(txns: List<Txn>, plan: PlanState, month: YearMonth, onDetails: () -> Unit, modifier: Modifier) {
-    val inputs = remember(txns, plan) { healthInputs(txns, plan) }
+private fun HealthCard(txns: List<Txn>, plan: PlanState, month: YearMonth, onDetails: () -> Unit, modifier: Modifier, funds: List<Fund>) {
+    val inputs = remember(txns, plan, funds) { healthInputs(txns, plan, funds) }
     val filled = txns.isNotEmpty() && inputs.values.any { it > 0 }
     InfoCard(stringResource(R.string.calc_health), modifier, action = { TextButton(onClick = onDetails) { Text(stringResource(R.string.health_details)) } }) {
         if (!filled) {
@@ -380,9 +412,8 @@ fun TransactionsContent(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf<Category?>(null) }
-    var account by rememberSaveable { mutableStateOf<Account?>(null) }
     var query by rememberSaveable { mutableStateOf<String?>(null) }
-    val txns = remember(monthTxns, account) { if (account == null) monthTxns else monthTxns.filter { it.account == account } }
+    val txns = monthTxns
     val summary = remember(txns) { summarize(txns) }
     Scaffold(
         topBar = {
@@ -413,15 +444,6 @@ fun TransactionsContent(
             PrimaryTabRow(selectedTabIndex = tab) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.categories)) })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.transactions)) })
-            }
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.s),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-            ) {
-                FilterChip(selected = account == null, onClick = { account = null }, label = { Text(stringResource(R.string.all_accounts)) })
-                Account.entries.forEach { a ->
-                    FilterChip(selected = account == a, onClick = { account = a }, label = { Text(stringResource(a.label)) })
-                }
             }
             if (txns.isEmpty()) {
                 EmptyState(stringResource(R.string.txn_empty_title), stringResource(R.string.txn_empty_body))

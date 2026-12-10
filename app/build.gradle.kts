@@ -15,8 +15,8 @@ android {
         applicationId = "sk.vratislavr.rozpocet"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.2.2"
+        versionCode = 6
+        versionName = "1.3.0"
     }
 
     // Upload kľúč pre Google Play prichádza z tajomstiev CI (premenné MESEC_*), nikdy nie je v repozitári

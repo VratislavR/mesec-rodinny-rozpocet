@@ -16,9 +16,9 @@
     <string name="keep">Ponechať</string>
 
     <!-- Skupiny pravidla 10/20/30/40 -->
-    <string name="group_invest">Sporenie a investovanie</string>
+    <string name="group_invest">Sporenie</string>
     <string name="group_security">Poistenie a zabezpečenie príjmu</string>
-    <string name="group_loans">Úvery a hypotéky</string>
+    <string name="group_loans">Bývanie</string>
     <string name="group_spending">Bežné výdavky a životný štýl</string>
 
     <!-- Kategórie podľa šablóny rodinného rozpočtu -->
@@ -66,9 +66,9 @@
     <string name="cat_social_levy">Sociálne odvody</string>
 
     <!-- Sekcie kategórií výdavkov -->
-    <string name="section_saving">Sporenie a investovanie</string>
-    <string name="section_insurance">Poistenie a zabezpečenie príjmu</string>
-    <string name="section_loans">Úvery a hypotéky</string>
+    <string name="section_saving">Sporenie</string>
+    <string name="section_insurance">Poistenie, investície a zabezpečenie príjmu</string>
+    <string name="section_loans">Bývanie, hypotéka a úvery</string>
     <string name="section_essentials">Bežné výdavky</string>
     <string name="section_lifestyle">Výdavky na životný štýl</string>
     <string name="section_business">Výdavky na podnikanie</string>
@@ -84,7 +84,7 @@
     <string name="income_categories">Príjmy podľa zdroja</string>
     <string name="categories_empty">Graf sa ukáže po prvom výdavku v tomto mesiaci.</string>
     <string name="plan_title">Plán 10/20/30/40</string>
-    <string name="plan_empty">Zadajte čistý mesačný príjem domácnosti a appka ho rozdelí na sporenie, poistenie, úvery a bežné výdavky.</string>
+    <string name="plan_empty">Zadajte čistý mesačný príjem domácnosti a appka ho rozdelí na sporenie, poistenie a investície, bývanie a bežné výdavky.</string>
     <string name="plan_set">Zadať príjem</string>
     <string name="plan_base_actual">Počítané zo skutočných príjmov %1$s.</string>
     <string name="plan_base_planned">Počítané z plánovaného príjmu %1$s.</string>
@@ -397,9 +397,7 @@
     <!-- Účty -->
     <string name="account">Účet</string>
     <string name="account_card">Bežný účet</string>
-    <string name="account_cash">Hotovosť</string>
     <string name="account_savings">Sporiaci účet</string>
-    <string name="all_accounts">Všetky účty</string>
     <string name="recent_categories">Naposledy použité</string>
 
     <!-- Hľadanie -->
@@ -498,4 +496,112 @@
     <string name="fire_budget_line">Sporenie na dôchodkovú rentu</string>
     <string name="note_housing">Bývanie: %1$s</string>
     <string name="note_car">Auto: %1$s</string>
+
+    <!-- 1.3: pripomienky Anity -->
+    <string name="cat_pillar3">III. pilier (DDS)</string>
+    <string name="home_privacy">Vaše údaje sú len v tomto telefóne. Appka nie je prepojená s bankou ani s internetom, preto sú v bezpečí.</string>
+
+    <!-- Sporenie a investície -->
+    <string name="funds_title">Sporenie a investície</string>
+    <string name="funds_empty">Pridajte sporiaci účet, investície alebo II. a III. pilier. Hodnotu prepíšete z výpisu a appka odhadne, koľko budete mať o rok.</string>
+    <string name="funds_open">Všetky účty</string>
+    <string name="funds_total">Spolu %1$s</string>
+    <string name="fund_add">Pridať účet</string>
+    <string name="fund_new">Nový účet</string>
+    <string name="fund_edit">Upraviť účet</string>
+    <string name="fund_name">Názov (napríklad banka alebo fond)</string>
+    <string name="fund_name_error">Zadajte názov účtu.</string>
+    <string name="fund_kind">Druh účtu</string>
+    <string name="fund_savings">Sporiaci účet</string>
+    <string name="fund_investment">Investície</string>
+    <string name="fund_pillar2">II. pilier</string>
+    <string name="fund_pillar3">III. pilier</string>
+    <string name="fund_value">Aktuálna hodnota</string>
+    <string name="fund_return">Aktuálne zhodnotenie za rok</string>
+    <string name="fund_extra_pillar2">Mesačný príspevok zo mzdy (odvádza Sociálna poisťovňa)</string>
+    <string name="fund_extra_pillar3">Príspevok zamestnávateľa mesačne</string>
+    <string name="fund_linked_title">Opakované platby, ktoré sem posielate</string>
+    <string name="fund_linked_empty">Zatiaľ nemáte opakované platby. Pridáte ich pri novom pohybe prepínačom Opakovať každý mesiac.</string>
+    <string name="fund_monthly">mesačne sem ide %1$s</string>
+    <string name="fund_return_value">zhodnotenie %1$s ročne</string>
+    <string name="fund_in_year">Odhad o rok: %1$s</string>
+    <string name="fund_updated">hodnota k %1$s</string>
+    <string name="fund_estimate_note">Odhad počíta s terajším zhodnotením a mesačnými vkladmi. Budúci výnos nie je zaručený.</string>
+    <string name="fund_delete">Zmazať účet</string>
+    <string name="fund_delete_title">Zmazať účet?</string>
+    <string name="fund_delete_body">Účet zmizne. Opakované platby zostanú, len sa od neho odpoja.</string>
+    <string name="recurring_to_fund">do %1$s</string>
+
+    <!-- Napíšte nám -->
+    <string name="feedback_title">Máte otázku alebo vám niečo chýba?</string>
+    <string name="feedback_body">Ak vám v appke niečo chýba alebo nefunguje tak, ako má, napíšte nám.</string>
+    <string name="feedback_action">Napíšte nám</string>
+    <string name="feedback_subject">môj Rozpočet %1$s: otázka alebo pripomienka</string>
+
+    <!-- Nové kalkulačky -->
+    <string name="calc_wage">Hrubá mzda na čistú</string>
+    <string name="calc_wage_body">Čistá mzda podľa pravidiel na rok 2026 vrátane daňového bonusu na deti.</string>
+    <string name="calc_latte">Latte faktor</string>
+    <string name="calc_latte_body">Koľko vás stoja drobné pravidelné výdavky za mesiac, rok aj roky.</string>
+    <string name="calc_inflation">Inflačná kalkulačka</string>
+    <string name="calc_inflation_body">Ako inflácia znižuje hodnotu peňazí a čo by priniesli rôzne investície.</string>
+    <string name="calc_refinance">Refinancovanie hypotéky</string>
+    <string name="calc_refinance_body">Oplatí sa presunúť úver do inej banky s nižšou sadzbou?</string>
+    <string name="calc_investor_test">Test typu investora</string>
+    <string name="calc_investor_test_body">Zistite, aký typ investora ste. Otvorí sa web Anity Klimkovej.</string>
+    <string name="calc_quiz">Kvíz finančnej gramotnosti</string>
+    <string name="calc_quiz_body">Overte si, ako sa vyznáte vo financiách. Otvorí sa web Anity Klimkovej.</string>
+
+    <string name="f_gross">Hrubá mesačná mzda</string>
+    <string name="f_kids_under15">Deti do 15 rokov</string>
+    <string name="f_kids_15_18">Deti od 15 do 18 rokov</string>
+    <string name="wage_net">Čistá mzda</string>
+    <string name="wage_social">Sociálne poistenie (9,4 %)</string>
+    <string name="wage_health">Zdravotné poistenie (5 %)</string>
+    <string name="wage_allowance">Nezdaniteľná časť základu dane</string>
+    <string name="wage_tax">Daň z príjmu</string>
+    <string name="wage_bonus">Daňový bonus na deti</string>
+    <string name="wage_deductions">Odvody a daň spolu %1$s</string>
+    <string name="wage_note">Výpočet pre zamestnanca s jedným pracovným pomerom, ktorý si uplatňuje nezdaniteľnú časť. Sadzby a sumy platia pre rok 2026.</string>
+    <string name="wage_budget_line">Čistá mzda</string>
+
+    <string name="f_latte_price">Cena (káva, cigarety, kola…)</string>
+    <string name="f_latte_times">Koľkokrát</string>
+    <string-array name="latte_periods">
+        <item>Za deň</item>
+        <item>Za týždeň</item>
+        <item>Za mesiac</item>
+    </string-array>
+    <string name="latte_month">Za mesiac miniete</string>
+    <string name="latte_year">Za rok %1$s</string>
+    <string name="latte_5_years">Za 5 rokov %1$s</string>
+    <string name="latte_invested">Keby ste túto sumu 10 rokov investovali so zhodnotením 6 % ročne, mali by ste %1$s.</string>
+    <string name="latte_budget_line">Latte faktor</string>
+
+    <string name="f_inflation">Ročná inflácia</string>
+    <string name="f_years_count">Počet rokov</string>
+    <string name="inflation_value">Hodnota po inflácii</string>
+    <string name="inflation_from">z pôvodných %1$s, strata kúpnej sily %2$s</string>
+    <string name="inflation_needed">Na zachovanie dnešnej kúpnej sily budete potrebovať %1$s.</string>
+    <string name="inflation_compare">Čo by priniesli rôzne investície</string>
+    <string-array name="inflation_types">
+        <item>Sporiaci účet alebo vankúš</item>
+        <item>Termínovaný vklad</item>
+        <item>Dlhopisy, konzervatívne</item>
+        <item>Zmiešané portfólio</item>
+        <item>ETF a akcie</item>
+        <item>Nehnuteľnosť</item>
+    </string-array>
+    <string name="inflation_beats">%1$s ročne, poráža infláciu</string>
+    <string name="inflation_loses">%1$s ročne, stráca reálnu hodnotu</string>
+
+    <string name="f_balance">Súčasná dlžná suma</string>
+    <string name="f_years_left">Zostávajúca doba splatnosti</string>
+    <string name="f_old_rate">Pôvodná úroková sadzba</string>
+    <string name="f_new_rate">Nová úroková sadzba</string>
+    <string name="f_refi_costs">Náklady na refinancovanie</string>
+    <string name="f_refi_costs_hint">Počas fixácie poplatok 1 % zo zostatku, 100 € kolok a prípadne znalecký posudok okolo 150 €. Niektoré banky poplatok preplácajú.</string>
+    <string name="refi_saving">Po refinancovaní ušetríte</string>
+    <string name="refi_payments">Splátka %1$s namiesto %2$s</string>
+    <string name="refi_after_costs">Po odpočítaní nákladov %1$s</string>
 </resources>

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sk.rezo.mesec.data.MIGRATION_1_2
 import sk.rezo.mesec.data.MIGRATION_2_3
+import sk.rezo.mesec.data.MIGRATION_3_4
 import sk.rezo.mesec.data.MesecDatabase
 import sk.rezo.mesec.data.Plan
 import sk.rezo.mesec.data.Repository
@@ -21,7 +22,7 @@ import sk.rezo.mesec.data.Repository
 class MesecApp : Application() {
     val plan by lazy { Plan(this) }
     private val database by lazy {
-        Room.databaseBuilder(this, MesecDatabase::class.java, "mesec.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        Room.databaseBuilder(this, MesecDatabase::class.java, "mesec.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
     }
     val repository by lazy { Repository(database.dao(), plan) }
 

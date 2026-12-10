@@ -18,7 +18,16 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import sk.rezo.mesec.data.Account
 import sk.rezo.mesec.data.Category
+import sk.rezo.mesec.data.Fund
+import sk.rezo.mesec.data.FundKind
 import sk.rezo.mesec.data.Goal
+import sk.rezo.mesec.data.Recurring
+import sk.rezo.mesec.data.index
+import sk.rezo.mesec.ui.FundsContent
+import sk.rezo.mesec.ui.InflationCalculator
+import sk.rezo.mesec.ui.LatteCalculator
+import sk.rezo.mesec.ui.RefinanceCalculator
+import sk.rezo.mesec.ui.WageCalculator
 import sk.rezo.mesec.data.PlanState
 import sk.rezo.mesec.data.Txn
 import sk.rezo.mesec.ui.FireCalculator
@@ -52,7 +61,7 @@ class ScreenshotTest {
         Txn(4, 3500, Category.LIFE_INSURANCE, month.atDay(3).toEpochDay(), recurringId = 3),
         Txn(5, 38000, Category.FOOD, month.atDay(5).toEpochDay()),
         Txn(6, 12000, Category.HOUSING, month.atDay(6).toEpochDay(), "energie"),
-        Txn(7, 6500, Category.EATING_OUT, month.atDay(7).toEpochDay(), account = Account.CASH),
+        Txn(7, 6500, Category.EATING_OUT, month.atDay(7).toEpochDay(), account = Account.SAVINGS),
         Txn(8, 9000, Category.KIDS, month.atDay(7).toEpochDay(), "krúžky"),
         Txn(9, 30000, Category.SAVING, month.atDay(8).toEpochDay(), account = Account.SAVINGS),
     )
@@ -78,6 +87,16 @@ class ScreenshotTest {
 
     private val actions = HomeActions({}, {}, {}, {})
 
+    // Vymyslené účty: ETF s prepojenou mesačnou investíciou (opakovaná platba 2) a III. pilier s príspevkom zamestnávateľa
+    private val funds = listOf(
+        Fund(1, "ETF portfólio", FundKind.INVESTMENT, 845_000, returnPct = 7.2, updated = month.atDay(1).toEpochDay()),
+        Fund(2, "Doplnkové dôchodkové sporenie", FundKind.PILLAR3, 412_000, returnPct = 4.1, extraMonthlyCents = 2_000, updated = month.atDay(1).toEpochDay()),
+    )
+    private val recurring = listOf(
+        Recurring(2, 21000, Category.INVESTING, 2, "ETF", month.plusMonths(1).index(), fundId = 1),
+        Recurring(3, 3500, Category.PILLAR3, 3, "DDS", month.plusMonths(1).index(), fundId = 2),
+    )
+
     private fun shoot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
         rule.setContent { MesecTheme(dark = dark) { content() } }
         rule.waitForIdle()
@@ -87,7 +106,7 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun home() = shoot("1-prehlad") { HomeContent(month, sample, history, plan, goals, {}, actions) }
+    @Test fun home() = shoot("1-prehlad") { HomeContent(month, sample, history, plan, goals, {}, actions, funds, recurring) }
 
     @Test fun homeDark() = shoot("1-prehlad-tmavy", dark = true) { HomeContent(month, sample, history, plan, goals, {}, actions) }
 
@@ -116,4 +135,14 @@ class ScreenshotTest {
     @Test fun trends() = shoot("8-vyvoj") { TrendsContent(history, month) {} }
 
     @Test fun lock() = shoot("9-zamok") { LockScreen {} }
+
+    @Test fun fundsScreen() = shoot("10-sporenie-investicie") { FundsContent(funds, recurring, {}, { _, _ -> }, {}, today = month.atDay(9)) }
+
+    @Test fun wage() = shoot("11-cista-mzda") { WageCalculator {} }
+
+    @Test fun inflation() = shoot("12-inflacia") { InflationCalculator {} }
+
+    @Test fun refinance() = shoot("13-refinancovanie") { RefinanceCalculator {} }
+
+    @Test fun latte() = shoot("14-latte") { LatteCalculator {} }
 }

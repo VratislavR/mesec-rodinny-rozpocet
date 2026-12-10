@@ -102,6 +102,7 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
     val plan by vm.plan.collectAsStateWithLifecycle()
     val month by vm.month.collectAsStateWithLifecycle()
     val recurring by vm.recurring.collectAsStateWithLifecycle()
+    val funds by vm.funds.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val exportCsv = rememberExport(vm, ExportKind.CSV, snackbar)
@@ -179,7 +180,10 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
                     val name = stringResource(r.category.label)
                     ListItem(
                         headlineContent = { Text(r.note.ifBlank { name }) },
-                        supportingContent = { Text(stringResource(R.string.recurring_day, r.dayOfMonth)) },
+                        supportingContent = {
+                            val fund = funds.firstOrNull { it.id == r.fundId }
+                            Text(listOfNotNull(stringResource(R.string.recurring_day, r.dayOfMonth), fund?.let { stringResource(R.string.recurring_to_fund, it.name) }).joinToString(", "))
+                        },
                         leadingContent = { CategoryAvatar(r.category) },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -236,6 +240,7 @@ fun SettingsScreen(vm: MainViewModel, onGuide: () -> Unit) {
                 Text(stringResource(R.string.guide_body), style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = onGuide) { Text(stringResource(R.string.guide_open)) }
             }
+            FeedbackCard()
             ConsultCard()
             Text(stringResource(R.string.privacy_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

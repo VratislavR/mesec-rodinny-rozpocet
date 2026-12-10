@@ -58,7 +58,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import sk.rezo.mesec.R
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.semantics.Role
+import sk.rezo.mesec.data.Fund
+import sk.rezo.mesec.data.FundKind
 import sk.rezo.mesec.data.Goal
+import sk.rezo.mesec.data.Recurring
+import sk.rezo.mesec.data.numberToInput
+import sk.rezo.mesec.data.parseNumber
+import sk.rezo.mesec.data.valueInYear
 import sk.rezo.mesec.data.PeriodTotal
 import sk.rezo.mesec.data.SK
 import sk.rezo.mesec.data.Txn
@@ -245,6 +259,183 @@ fun AmountDialog(title: String, hint: String?, onDismiss: () -> Unit, onConfirm:
         confirmButton = { TextButton(onClick = { if (cents > 0) onConfirm(cents) else errors = true }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+// ---------- Sporenie a investície ----------
+
+private fun pct(value: Double) = String.format(SK, "%.1f %%", value)
+
+/** Mesačne do účtu: prepojené opakované platby a príspevok mimo nich (zo mzdy alebo od zamestnávateľa). */
+fun monthlyInto(fund: Fund, recurring: List<Recurring>) = recurring.filter { it.fundId == fund.id }.sumOf { it.amountCents } + fund.extraMonthlyCents
+
+@Composable
+fun FundsScreen(vm: MainViewModel, onBack: () -> Unit) {
+    val funds by vm.funds.collectAsStateWithLifecycle()
+    val recurring by vm.recurring.collectAsStateWithLifecycle()
+    FundsContent(funds, recurring, onBack, vm::saveFund, vm::deleteFund)
+}
+
+@Composable
+fun FundsContent(
+    funds: List<Fund>, recurring: List<Recurring>, onBack: () -> Unit,
+    onSave: (Fund, List<Long>) -> Unit, onDelete: (Fund) -> Unit,
+    today: LocalDate = LocalDate.now(),
+) {
+    var editing by remember { mutableStateOf<Fund?>(null) }
+    Scaffold(
+        topBar = { MesecTopBar(stringResource(R.string.funds_title), onBack = onBack) },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { editing = Fund(name = "", kind = FundKind.SAVINGS, valueCents = 0, updated = today.toEpochDay()) },
+                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                text = { Text(stringResource(R.string.fund_add)) },
+                containerColor = MesecTheme.brand.accent,
+                contentColor = MesecTheme.brand.headerTop,
+            )
+        },
+    ) { pad ->
+        LazyColumn(
+            Modifier.padding(pad).fillMaxSize(),
+            contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.l, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
+            if (funds.isEmpty()) {
+                item { EmptyState(stringResource(R.string.funds_title), stringResource(R.string.funds_empty)) }
+            } else {
+                item { InfoCard(stringResource(R.string.funds_title)) { FundsSummary(funds, recurring) } }
+            }
+            items(funds, key = { it.id }) { f ->
+                InfoCard(f.name, action = { TextButton(onClick = { editing = f }) { Text(stringResource(R.string.fund_edit)) } }) {
+                    FundDetails(f, recurring)
+                }
+            }
+        }
+    }
+    editing?.let { f ->
+        FundDialog(
+            f, recurring, today,
+            onDismiss = { editing = null },
+            onSave = { fund, linked -> onSave(fund, linked); editing = null },
+            onDelete = { onDelete(f); editing = null },
+        )
+    }
+}
+
+/** Súčet všetkých účtov a odhad o rok; na Prehľade aj na obrazovke účtov. */
+@Composable
+fun FundsSummary(funds: List<Fund>, recurring: List<Recurring>) {
+    val total = funds.sumOf { it.valueCents }
+    val inYear = funds.sumOf { it.valueInYear(monthlyInto(it, recurring)) }
+    Text(stringResource(R.string.funds_total, formatEur(total)), style = MaterialTheme.typography.headlineSmall)
+    Text(stringResource(R.string.fund_in_year, formatEur(inYear)), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.fund_estimate_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+fun FundDetails(f: Fund, recurring: List<Recurring>) {
+    val monthly = monthlyInto(f, recurring)
+    Text(stringResource(f.kind.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(formatEur(f.valueCents), style = MaterialTheme.typography.titleLarge)
+    val details = buildList {
+        add(stringResource(R.string.fund_return_value, pct(f.returnPct)))
+        if (monthly > 0) add(stringResource(R.string.fund_monthly, formatEur(monthly)))
+        add(stringResource(R.string.fund_updated, dateLabel(f.updated)))
+    }.joinToString(", ")
+    Text(details, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(R.string.fund_in_year, formatEur(f.valueInYear(monthly))), style = MaterialTheme.typography.bodyMedium)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FundDialog(
+    fund: Fund, recurring: List<Recurring>, today: LocalDate,
+    onDismiss: () -> Unit, onSave: (Fund, List<Long>) -> Unit, onDelete: () -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf(fund.name) }
+    var kind by rememberSaveable { mutableStateOf(fund.kind) }
+    var value by rememberSaveable { mutableStateOf(if (fund.valueCents > 0) centsToInput(fund.valueCents) else "") }
+    var ret by rememberSaveable { mutableStateOf(if (fund.returnPct != 0.0) numberToInput(fund.returnPct) else "") }
+    var extra by rememberSaveable { mutableStateOf(if (fund.extraMonthlyCents > 0) centsToInput(fund.extraMonthlyCents) else "") }
+    var linked by remember { mutableStateOf(recurring.filter { it.fundId == fund.id && fund.id != 0L }.map { it.id }.toSet()) }
+    var errors by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (fund.id == 0L) R.string.fund_new else R.string.fund_edit)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.fund_name)) },
+                    singleLine = true,
+                    isError = errors && name.isBlank(),
+                    supportingText = if (errors && name.isBlank()) ({ Text(stringResource(R.string.fund_name_error)) }) else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.fund_kind), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    FundKind.entries.forEach { k ->
+                        FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(stringResource(k.label)) })
+                    }
+                }
+                NumberField(value, { value = it }, stringResource(R.string.fund_value))
+                NumberField(ret, { ret = it }, stringResource(R.string.fund_return), suffix = "%", allowNegative = true)
+                kind.extraLabel?.let { NumberField(extra, { extra = it }, stringResource(it)) }
+                Text(stringResource(R.string.fund_linked_title), style = MaterialTheme.typography.labelLarge)
+                val payments = recurring.filter { !it.category.isIncome }
+                if (payments.isEmpty()) Text(stringResource(R.string.fund_linked_empty), style = MaterialTheme.typography.bodySmall)
+                payments.forEach { r ->
+                    val checked = r.id in linked
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { linked = if (it) linked + r.id else linked - r.id })
+                            .padding(vertical = Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = null)
+                        Text(r.note.ifBlank { stringResource(r.category.label) }, Modifier.weight(1f).padding(horizontal = Spacing.s))
+                        Text(formatEur(r.amountCents))
+                    }
+                }
+                if (fund.id != 0L) {
+                    TextButton(onClick = { confirmDelete = true }) {
+                        Icon(Icons.Filled.Delete, contentDescription = null)
+                        Text(stringResource(R.string.fund_delete), Modifier.padding(start = Spacing.s))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (name.isBlank()) {
+                    errors = true
+                } else {
+                    val cents = parseCents(value) ?: 0
+                    val saved = fund.copy(
+                        name = name.trim(),
+                        kind = kind,
+                        valueCents = cents,
+                        returnPct = parseNumber(ret),
+                        extraMonthlyCents = if (kind.extraLabel != null) parseCents(extra) ?: 0 else 0,
+                        // dátum hodnoty sa posunie len pri novej hodnote
+                        updated = if (fund.id == 0L || cents != fund.valueCents) today.toEpochDay() else fund.updated,
+                    )
+                    onSave(saved, linked.toList())
+                }
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.fund_delete_title)) },
+            text = { Text(stringResource(R.string.fund_delete_body)) },
+            confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.fund_delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
 // ---------- Vývoj v čase ----------

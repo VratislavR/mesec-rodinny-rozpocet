@@ -76,15 +76,23 @@ import sk.rezo.mesec.ui.theme.MesecTheme
 import sk.rezo.mesec.ui.theme.Spacing
 import kotlin.math.roundToInt
 
-private enum class Kind(val route: String, @param:StringRes val title: Int, @param:StringRes val body: Int) {
+/** url = len odkaz na web Anity (test a kvíz sa v appke nepočítajú). */
+private enum class Kind(val route: String, @param:StringRes val title: Int, @param:StringRes val body: Int, val url: String? = null) {
     HOUSING("housing", R.string.calc_housing, R.string.calc_housing_body),
     CAR("car", R.string.calc_car, R.string.calc_car_body),
     HEALTH("health", R.string.calc_health, R.string.calc_health_body),
     FIRE("fire", R.string.calc_fire, R.string.calc_fire_body),
+    WAGE("wage", R.string.calc_wage, R.string.calc_wage_body),
+    LATTE("latte", R.string.calc_latte, R.string.calc_latte_body),
+    INFLATION("inflation", R.string.calc_inflation, R.string.calc_inflation_body),
+    REFINANCE("refinance", R.string.calc_refinance, R.string.calc_refinance_body),
+    INVESTOR_TEST("investor-test", R.string.calc_investor_test, R.string.calc_investor_test_body, "https://www.anitaklimkova.sk/test-typu-investora/"),
+    QUIZ("quiz", R.string.calc_quiz, R.string.calc_quiz_body, "https://www.anitaklimkova.sk/kviz-financnej-gramotnosti/"),
 }
 
 @Composable
 fun CalculatorsScreen(onOpen: (String) -> Unit) {
+    val context = LocalContext.current
     Scaffold(topBar = { MesecTopBar(stringResource(R.string.tab_calculators)) }, contentWindowInsets = WindowInsets(0)) { pad ->
         LazyColumn(
             Modifier.padding(pad).fillMaxSize(),
@@ -95,13 +103,13 @@ fun CalculatorsScreen(onOpen: (String) -> Unit) {
             items(Kind.entries, key = { it.route }) { k ->
                 val title = stringResource(k.title)
                 Card(
-                    onClick = { onOpen(k.route) },
+                    onClick = { k.url?.let(context::openUrl) ?: onOpen(k.route) },
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 ) {
                     ListItem(
                         headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
                         supportingContent = { Text(stringResource(k.body)) },
-                        leadingContent = { LetterAvatar(title.take(1), MesecTheme.brand.chart[k.ordinal]) },
+                        leadingContent = { LetterAvatar(title.take(1), MesecTheme.brand.chart[k.ordinal % MesecTheme.brand.chart.size]) },
                         trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
@@ -119,7 +127,11 @@ fun CalculatorScreen(kind: String, onBack: () -> Unit) {
         Kind.CAR -> CarCalculator(onBack)
         Kind.HEALTH -> HealthCalculator(onBack)
         Kind.FIRE -> FireCalculator(onBack)
-        null -> LaunchedEffect(Unit) { onBack() }
+        Kind.WAGE -> WageCalculator(onBack)
+        Kind.LATTE -> LatteCalculator(onBack)
+        Kind.INFLATION -> InflationCalculator(onBack)
+        Kind.REFINANCE -> RefinanceCalculator(onBack)
+        Kind.INVESTOR_TEST, Kind.QUIZ, null -> LaunchedEffect(Unit) { onBack() }
     }
 }
 
@@ -425,7 +437,7 @@ fun HealthCalculator(onBack: () -> Unit) {
                         month = month.minusMonths(1)
                         txns = repository.month(month)
                     }
-                    values = values + healthInputs(txns, repository.plan.state.value).mapValues { numberToInput(it.value) }
+                    values = values + healthInputs(txns, repository.plan.state.value, repository.allFunds()).mapValues { numberToInput(it.value) }
                     loadedFrom = monthLabel(month)
                 }
             }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.health_load)) }
@@ -543,5 +555,147 @@ fun FireCalculator(onBack: () -> Unit) {
             LegendRow(MesecTheme.brand.chart[0], stringResource(R.string.fire_rule_monthly), formatEur(fireMonthly, decimals = 2))
         }
         ToBudget(listOf(BudgetLine(stringResource(R.string.fire_budget_line), Category.INVESTING, result.monthly)))
+    }
+}
+
+private fun eur2(value: Double) = formatEur(value, decimals = 2)
+
+private fun pct1(value: Double) = String.format(SK, "%.1f %%", value)
+
+/** Pole v percentách (sadzba, inflácia). */
+@Composable
+private fun PctField(values: Values, onChange: (Values) -> Unit, key: String, @StringRes label: Int) =
+    NumberField(values[key].orEmpty(), { onChange(values + (key to it)) }, stringResource(label), suffix = "%")
+
+// ---------- Hrubá mzda na čistú ----------
+
+// Priemerná hrubá mzda v SR okolo 1 707 € (ŠÚ SR); používateľ ju prepíše svojou
+private val wageDefaults = defaults("gross" to 1707.0)
+
+@Composable
+fun WageCalculator(onBack: () -> Unit) {
+    var values by rememberValues("wage", wageDefaults)
+    var under15 by rememberSlider("wage.under15", 0f)
+    var older by rememberSlider("wage.15to18", 0f)
+    val w = Calc.netWage(values.num("gross"), under15.roundToInt(), older.roundToInt())
+    val chart = MesecTheme.brand.chart
+    CalcScaffold(
+        R.string.calc_wage, onBack,
+        onReset = { values = wageDefaults; under15 = 0f; older = 0f },
+        summary = { BigResult(stringResource(R.string.wage_net), eur2(w.net), stringResource(R.string.wage_deductions, eur2(w.social + w.health + w.tax))) },
+    ) {
+        Field(values, { values = it }, "gross", R.string.f_gross)
+        LabeledSlider(stringResource(R.string.f_kids_under15), under15.roundToInt().toString(), under15, { under15 = it }, 0f..6f, steps = 5)
+        LabeledSlider(stringResource(R.string.f_kids_15_18), older.roundToInt().toString(), older, { older = it }, 0f..6f, steps = 5)
+        InfoCard(stringResource(R.string.breakdown)) {
+            LegendRow(chart[0], stringResource(R.string.wage_social), eur2(w.social))
+            LegendRow(chart[1], stringResource(R.string.wage_health), eur2(w.health))
+            LegendRow(chart[2], stringResource(R.string.wage_allowance), eur2(w.allowance))
+            LegendRow(chart[3], stringResource(R.string.wage_tax), eur2(w.tax))
+            if (w.bonus > 0) LegendRow(MesecTheme.brand.income, stringResource(R.string.wage_bonus), "+" + eur2(w.bonus))
+        }
+        Text(stringResource(R.string.wage_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ToBudget(listOf(BudgetLine(stringResource(R.string.wage_budget_line), Category.SALARY, w.net)))
+    }
+}
+
+// ---------- Latte faktor ----------
+
+private val latteDefaults = defaults("price" to 2.5, "times" to 2.0)
+
+@Composable
+fun LatteCalculator(onBack: () -> Unit) {
+    var values by rememberValues("latte", latteDefaults)
+    var period by rememberSlider("latte.period", 0f)
+    val p = period.roundToInt().coerceIn(0, 2)
+    val monthly = Calc.latteMonthly(values.num("price"), values.num("times"), p)
+    val periods = stringArrayResource(R.array.latte_periods)
+    CalcScaffold(
+        R.string.calc_latte, onBack,
+        onReset = { values = latteDefaults; period = 0f },
+        summary = { BigResult(stringResource(R.string.latte_month), eur2(monthly), stringResource(R.string.latte_year, eur2(monthly * 12))) },
+    ) {
+        Field(values, { values = it }, "price", R.string.f_latte_price)
+        NumberField(values["times"].orEmpty(), { values = values + ("times" to it) }, stringResource(R.string.f_latte_times), suffix = "×")
+        Segmented(periods.indices.map { it to periods[it] }, p, { period = it.toFloat() })
+        Text(stringResource(R.string.latte_5_years, eur(monthly * 60)), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.latte_invested, eur(Calc.futureValue(monthly, 6.0, 10))), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+// ---------- Inflácia ----------
+
+private val inflationDefaults = defaults("amount" to 10000.0, "rate" to 3.0)
+
+@Composable
+fun InflationCalculator(onBack: () -> Unit) {
+    var values by rememberValues("inflation", inflationDefaults)
+    var years by rememberSlider("inflation.years", 10f)
+    val amount = values.num("amount")
+    val rate = values.num("rate")
+    val y = years.roundToInt()
+    val after = Calc.afterInflation(amount, rate, y)
+    val names = stringArrayResource(R.array.inflation_types)
+    CalcScaffold(
+        R.string.calc_inflation, onBack,
+        onReset = { values = inflationDefaults; years = 10f },
+        summary = {
+            val loss = if (amount > 0) (1 - after / amount) * 100 else 0.0
+            BigResult(stringResource(R.string.inflation_value), eur(after), stringResource(R.string.inflation_from, eur(amount), pct1(loss)))
+        },
+    ) {
+        Field(values, { values = it }, "amount", R.string.amount)
+        PctField(values, { values = it }, "rate", R.string.f_inflation)
+        LabeledSlider(stringResource(R.string.f_years_count), pluralStringResource(R.plurals.years_value, y, y), years, { years = it }, 1f..40f, steps = 38)
+        Text(stringResource(R.string.inflation_needed, eur(Calc.grown(amount, rate, y))), style = MaterialTheme.typography.bodyLarge)
+        InfoCard(stringResource(R.string.inflation_compare)) {
+            names.zip(Calc.investmentReturns).forEach { (name, r) ->
+                val beats = r > rate
+                ListItem(
+                    headlineContent = { Text(name) },
+                    supportingContent = { Text(stringResource(if (beats) R.string.inflation_beats else R.string.inflation_loses, pct1(r))) },
+                    trailingContent = {
+                        Text(
+                            eur(Calc.grown(amount, r, y)),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (beats) MesecTheme.brand.income else MaterialTheme.colorScheme.error,
+                        )
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
+    }
+}
+
+// ---------- Refinancovanie hypotéky ----------
+
+// Predvolené ako na webe Anity; náklady = 1 % poplatok + 100 € kolok + 150 € posudok
+private val refinanceDefaults = defaults("balance" to 100000.0, "oldRate" to 4.5, "newRate" to 3.0, "costs" to 1250.0)
+
+@Composable
+fun RefinanceCalculator(onBack: () -> Unit) {
+    var values by rememberValues("refinance", refinanceDefaults)
+    var years by rememberSlider("refinance.years", 15f)
+    val y = years.roundToInt()
+    val r = Calc.refinance(values.num("balance"), y, values.num("oldRate"), values.num("newRate"), values.num("costs"))
+    CalcScaffold(
+        R.string.calc_refinance, onBack,
+        onReset = { values = refinanceDefaults; years = 15f },
+        summary = { BigResult(stringResource(R.string.refi_saving), eur(r.saving), stringResource(R.string.refi_payments, eur2(r.newPayment), eur2(r.oldPayment))) },
+    ) {
+        Field(values, { values = it }, "balance", R.string.f_balance)
+        LabeledSlider(stringResource(R.string.f_years_left), pluralStringResource(R.plurals.years_value, y, y), years, { years = it }, 1f..40f, steps = 38)
+        PctField(values, { values = it }, "oldRate", R.string.f_old_rate)
+        PctField(values, { values = it }, "newRate", R.string.f_new_rate)
+        NumberField(
+            values["costs"].orEmpty(), { values = values + ("costs" to it) }, stringResource(R.string.f_refi_costs),
+            supportingText = stringResource(R.string.f_refi_costs_hint),
+        )
+        Text(
+            stringResource(R.string.refi_after_costs, eur(r.savingAfterCosts)),
+            style = MaterialTheme.typography.titleMedium,
+            color = if (r.savingAfterCosts >= 0) MesecTheme.brand.income else MaterialTheme.colorScheme.error,
+        )
     }
 }

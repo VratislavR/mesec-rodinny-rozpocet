@@ -30,7 +30,10 @@ enum class Group(@param:StringRes val label: Int, val share: Int, val isLimit: B
     SPENDING(R.string.group_spending, 40, isLimit = true),
 }
 
-/** Sekcie, v ktorých používateľ vyberá kategóriu. group je skupina pravidla 10/20/30/40; podnikanie je mimo plánu. */
+/**
+ * Sekcie, v ktorých používateľ vyberá kategóriu. group je skupina pravidla 10/20/30/40; podnikanie je mimo plánu.
+ * Podľa Anity: 10 % len sporenie, investovanie patrí k zabezpečeniu príjmu, 30 % je bývanie (nájom aj hypotéka).
+ */
 enum class Section(@param:StringRes val label: Int, val group: Group?) {
     INCOME(R.string.income, null),
     SAVING(R.string.section_saving, Group.INVEST),
@@ -53,14 +56,16 @@ enum class Category(@param:StringRes val label: Int, val section: Section) {
     PARENTAL(R.string.cat_parental, Section.INCOME),
     OTHER_INCOME(R.string.cat_other_income, Section.INCOME),
 
-    INVESTING(R.string.cat_investing, Section.SAVING),
     SAVING(R.string.cat_saving, Section.SAVING),
 
+    INVESTING(R.string.cat_investing, Section.INSURANCE),
+    PILLAR3(R.string.cat_pillar3, Section.INSURANCE),
     LIFE_INSURANCE(R.string.cat_life_insurance, Section.INSURANCE),
     CAR_INSURANCE(R.string.cat_car_insurance, Section.INSURANCE),
     HOME_INSURANCE(R.string.cat_home_insurance, Section.INSURANCE),
     INSURANCE(R.string.cat_insurance, Section.INSURANCE),
 
+    HOUSING(R.string.cat_housing, Section.LOANS),
     MORTGAGE(R.string.cat_mortgage, Section.LOANS),
     CONSUMER_LOAN(R.string.cat_consumer_loan, Section.LOANS),
     CAR_LOAN(R.string.cat_car_loan, Section.LOANS),
@@ -68,7 +73,6 @@ enum class Category(@param:StringRes val label: Int, val section: Section) {
     CREDIT_CARD(R.string.cat_credit_card, Section.LOANS),
     OTHER_LOAN(R.string.cat_other_loan, Section.LOANS),
 
-    HOUSING(R.string.cat_housing, Section.ESSENTIALS),
     FOOD(R.string.cat_food, Section.ESSENTIALS),
     DRUGSTORE(R.string.cat_drugstore, Section.ESSENTIALS),
     TRANSPORT(R.string.cat_transport, Section.ESSENTIALS),
@@ -109,14 +113,16 @@ data class Txn(
     @ColumnInfo(defaultValue = "CARD") val account: Account = Account.CARD,
 )
 
-/** Odkiaľ peniaze odišli alebo kam prišli. Názov enumu je uložený v databáze. */
+/** Odkiaľ boli náklady hradené. Názov enumu je uložený v databáze; hotovosť zrušila MIGRATION_3_4. */
 enum class Account(@param:StringRes val label: Int) {
     CARD(R.string.account_card),
-    CASH(R.string.account_cash),
     SAVINGS(R.string.account_savings),
 }
 
-/** Mesačne opakovaná platba; nextMonth = index mesiaca (rok × 12 + mesiac − 1) najbližšieho nezapísaného výskytu. */
+/**
+ * Mesačne opakovaná platba; nextMonth = index mesiaca (rok × 12 + mesiac − 1) najbližšieho nezapísaného výskytu.
+ * fundId: sporiaci alebo investičný účet, do ktorého platba posiela peniaze.
+ */
 @Entity(tableName = "recurring")
 data class Recurring(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -126,7 +132,43 @@ data class Recurring(
     val note: String = "",
     val nextMonth: Int,
     @ColumnInfo(defaultValue = "CARD") val account: Account = Account.CARD,
+    val fundId: Long? = null,
 )
+
+/** Druh sporiaceho alebo investičného účtu; pri II. a III. pilieri sa dá zadať príspevok mimo vlastných platieb. */
+enum class FundKind(@param:StringRes val label: Int, @param:StringRes val extraLabel: Int?) {
+    SAVINGS(R.string.fund_savings, null),
+    INVESTMENT(R.string.fund_investment, null),
+    PILLAR2(R.string.fund_pillar2, R.string.fund_extra_pillar2),
+    PILLAR3(R.string.fund_pillar3, R.string.fund_extra_pillar3),
+}
+
+/**
+ * Sporiaci alebo investičný účet s hodnotou, ktorú používateľ prepisuje z výpisu.
+ * returnPct = aktuálne ročné zhodnotenie v %; extraMonthlyCents = príspevok zo mzdy (II. pilier) alebo od zamestnávateľa (III. pilier).
+ */
+@Entity(tableName = "fund")
+data class Fund(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val kind: FundKind,
+    val valueCents: Long,
+    val returnPct: Double = 0.0,
+    val extraMonthlyCents: Long = 0,
+    /** Deň poslednej aktualizácie hodnoty (LocalDate.toEpochDay()). */
+    val updated: Long,
+)
+
+/**
+ * Odhad hodnoty o rok: terajšia hodnota zhodnotená ročnou sadzbou a mesačné vklady (vlastné aj príspevky)
+ * s mesačným úročením. Ilustrácia, nie záruka výnosu.
+ */
+fun Fund.valueInYear(monthlyCents: Long): Long {
+    val r = returnPct / 100 / 12
+    val growth = Math.pow(1 + r, 12.0)
+    val deposits = if (r == 0.0) monthlyCents * 12.0 else monthlyCents * (growth - 1) / r
+    return Math.round(valueCents * growth + deposits)
+}
 
 /** Cieľ sporenia (dovolenka, auto, rezerva…). deadline = LocalDate.toEpochDay() alebo null. */
 @Entity(tableName = "goal")
@@ -187,6 +229,45 @@ abstract class TxnDao {
     @Delete
     abstract suspend fun deleteGoal(goal: Goal)
 
+    @Query("SELECT * FROM fund ORDER BY kind, id")
+    abstract fun observeFunds(): Flow<List<Fund>>
+
+    @Query("SELECT * FROM fund")
+    abstract suspend fun allFunds(): List<Fund>
+
+    @Upsert
+    abstract suspend fun upsertFund(fund: Fund): Long
+
+    @Delete
+    abstract suspend fun deleteFundRow(fund: Fund)
+
+    @Query("UPDATE recurring SET fundId = NULL WHERE fundId = :fundId")
+    abstract suspend fun unlinkAll(fundId: Long)
+
+    @Query("UPDATE recurring SET fundId = :fundId WHERE id IN (:ids)")
+    abstract suspend fun link(fundId: Long, ids: List<Long>)
+
+    /** Uloží účet a nastaví, ktoré opakované platby doň posielajú peniaze (ostatné od neho odpojí). */
+    @Transaction
+    open suspend fun saveFund(fund: Fund, linked: List<Long>) {
+        val id = upsertFund(fund).takeIf { it > 0 } ?: fund.id
+        unlinkAll(id)
+        if (linked.isNotEmpty()) link(id, linked)
+    }
+
+    /** Zmazanie účtu; opakované platby zostanú, len sa odpoja. */
+    @Transaction
+    open suspend fun deleteFund(fund: Fund) {
+        unlinkAll(fund.id)
+        deleteFundRow(fund)
+    }
+
+    @Query("DELETE FROM fund")
+    abstract suspend fun clearFunds()
+
+    @Insert
+    abstract suspend fun insertFunds(list: List<Fund>)
+
     @Query("DELETE FROM txn")
     abstract suspend fun clearTxns()
 
@@ -204,11 +285,13 @@ abstract class TxnDao {
 
     /** Obnova zo zálohy: všetko alebo nič, aby chybný súbor nezmazal údaje napoly. */
     @Transaction
-    open suspend fun replaceAll(txns: List<Txn>, recurring: List<Recurring>, goals: List<Goal>) {
+    open suspend fun replaceAll(txns: List<Txn>, recurring: List<Recurring>, goals: List<Goal>, funds: List<Fund>) {
         clearTxns()
         clearRecurring()
         clearGoals()
+        clearFunds()
         insertAll(txns)
+        insertFunds(funds)
         insertRecurringAll(recurring)
         insertGoals(goals)
     }
@@ -260,7 +343,7 @@ abstract class TxnDao {
 }
 
 // Bez exportu schémy: debug a release KSP by naraz zapisovali ten istý JSON; migrácie overuje MigrationTest
-@Database(entities = [Txn::class, Recurring::class, Goal::class], version = 3, exportSchema = false)
+@Database(entities = [Txn::class, Recurring::class, Goal::class, Fund::class], version = 4, exportSchema = false)
 abstract class MesecDatabase : RoomDatabase() {
     abstract fun dao(): TxnDao
 }
@@ -283,6 +366,21 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `goal` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
                 "`targetCents` INTEGER NOT NULL, `savedCents` INTEGER NOT NULL, `deadline` INTEGER)",
+        )
+    }
+}
+
+/** v4: hotovosť sa zrušila (pohyby prejdú na bežný účet), sporiace a investičné účty a ich prepojenie s opakovanými platbami. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        for (table in listOf("txn", "recurring")) {
+            db.execSQL("UPDATE `$table` SET account = 'CARD' WHERE account = 'CASH'")
+        }
+        db.execSQL("ALTER TABLE `recurring` ADD COLUMN `fundId` INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `fund` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                "`kind` TEXT NOT NULL, `valueCents` INTEGER NOT NULL, `returnPct` REAL NOT NULL, " +
+                "`extraMonthlyCents` INTEGER NOT NULL, `updated` INTEGER NOT NULL)",
         )
     }
 }

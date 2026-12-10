@@ -29,6 +29,7 @@ import sk.rezo.mesec.data.Account
 import sk.rezo.mesec.data.Backup
 import sk.rezo.mesec.data.Category
 import sk.rezo.mesec.data.CsvLabels
+import sk.rezo.mesec.data.Fund
 import sk.rezo.mesec.data.Goal
 import sk.rezo.mesec.data.PlanState
 import sk.rezo.mesec.data.Recurring
@@ -93,6 +94,16 @@ class MainViewModel(private val repo: Repository) : ViewModel() {
         viewModelScope.launch { repo.deleteGoal(goal) }
     }
 
+    val funds: StateFlow<List<Fund>> = repo.funds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun saveFund(fund: Fund, linkedRecurring: List<Long>) {
+        viewModelScope.launch { repo.saveFund(fund, linkedRecurring) }
+    }
+
+    fun deleteFund(fund: Fund) {
+        viewModelScope.launch { repo.deleteFund(fund) }
+    }
+
     fun deposit(goal: Goal, cents: Long) {
         viewModelScope.launch { repo.deposit(goal, cents) }
     }
@@ -110,7 +121,7 @@ class MainViewModel(private val repo: Repository) : ViewModel() {
         viewModelScope.launch {
             val ok = when (kind) {
                 ExportKind.CSV -> toCsv(repo.all(), csvLabels).let { csv -> writeTo(resolver, uri) { it.write(csv.toByteArray()) } }
-                ExportKind.JSON -> toJson(repo.all(), plan.value, repo.allRecurring(), repo.allGoals()).let { json -> writeTo(resolver, uri) { it.write(json.toByteArray()) } }
+                ExportKind.JSON -> toJson(repo.all(), plan.value, repo.allRecurring(), repo.allGoals(), repo.allFunds()).let { json -> writeTo(resolver, uri) { it.write(json.toByteArray()) } }
                 ExportKind.PDF -> repo.month(month.value).let { txns -> writeTo(resolver, uri) { writePdfReport(it, txns, plan.value, reportLabels) } }
             }
             onResult(ok)

@@ -3,6 +3,9 @@
 package sk.rezo.mesec.ui
 
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material3.OutlinedButton
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -153,10 +156,13 @@ fun NumberField(
     isError: Boolean = false,
     supportingText: String? = null,
     imeAction: ImeAction = ImeAction.Next,
+    allowNegative: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = { text -> onValueChange(text.filter { it.isDigit() || it == ',' || it == '.' || it == ' ' }) },
+        onValueChange = { text ->
+            onValueChange(text.filterIndexed { i, c -> c.isDigit() || c == ',' || c == '.' || c == ' ' || (allowNegative && c == '-' && i == 0) })
+        },
         modifier = modifier.fillMaxWidth(),
         label = { Text(label) },
         suffix = { Text(suffix) },
@@ -272,6 +278,39 @@ fun ConsultCard(modifier: Modifier = Modifier) {
             Text(stringResource(R.string.consult_body), style = MaterialTheme.typography.bodyMedium)
             Button(onClick = { context.openUrl(CONSULT_URL) }) { Text(stringResource(R.string.consult_action)) }
         }
+    }
+}
+
+/** Kontakt z webu anitaklimkova.sk (mailto odkaz na stránke). */
+const val FEEDBACK_EMAIL = "info@anitaklimkova.sk"
+
+/** „Napíšte nám“: otvorí poštovú appku s adresou a predmetom vrátane verzie appky. */
+@Composable
+fun FeedbackCard(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    InfoCard(stringResource(R.string.feedback_title), modifier) {
+        Text(stringResource(R.string.feedback_body), style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(onClick = { context.writeToUs() }) {
+            Icon(Icons.Filled.Email, contentDescription = null)
+            Text(stringResource(R.string.feedback_action), Modifier.padding(start = Spacing.s))
+        }
+    }
+}
+
+private fun Context.writeToUs() {
+    val version = try {
+        packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+    } catch (_: PackageManager.NameNotFoundException) {
+        ""
+    }
+    val intent = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
+        .putExtra(Intent.EXTRA_EMAIL, arrayOf(FEEDBACK_EMAIL))
+        .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.feedback_subject, version))
+    try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // bez poštovej appky aspoň web s kontaktom
+        openUrl(CONSULT_URL)
     }
 }
 

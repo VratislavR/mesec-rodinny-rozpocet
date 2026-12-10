@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.flow.MutableStateFlow
+import sk.rezo.mesec.ui.FundsScreen
 import sk.rezo.mesec.ui.GoalsScreen
 import sk.rezo.mesec.ui.HomeActions
 import sk.rezo.mesec.ui.LockScreen
@@ -207,6 +208,7 @@ private fun MesecNavHost(addPending: Boolean, onAddHandled: () -> Unit) {
                             onHealth = { nav.navigate("calc/health") },
                             onTrends = { nav.navigate("trends") },
                             onGoals = { nav.navigate("goals") },
+                            onFunds = { nav.navigate("funds") },
                         ),
                     )
                     Tab.TRANSACTIONS -> TransactionsScreen(vm, onAdd = add, onOpen = open)
@@ -222,6 +224,10 @@ private fun MesecNavHost(addPending: Boolean, onAddHandled: () -> Unit) {
         composable("goals") { entry ->
             val main = remember(entry) { nav.getBackStackEntry("main") }
             GoalsScreen(viewModel(main, factory = MainViewModel.Factory), onBack = { nav.popBackStack() })
+        }
+        composable("funds") { entry ->
+            val main = remember(entry) { nav.getBackStackEntry("main") }
+            FundsScreen(viewModel(main, factory = MainViewModel.Factory), onBack = { nav.popBackStack() })
         }
         composable("trends") { entry ->
             val main = remember(entry) { nav.getBackStackEntry("main") }
