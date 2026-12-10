@@ -51,19 +51,16 @@ class StoreAssetsTest : ScreenshotTest() {
     @Config(qualifiers = "sk-rSK-w512dp-h250dp-xhdpi")
     @Test fun featureGraphic() = shoot("play-feature-1024x500") {
         val brand = MesecTheme.brand
+        // Vektor ikony má okolo mešca priehľadný okraj (bezpečná zóna 66/108), ten slúži ako medzera k textu
         Row(
-            Modifier.fillMaxSize().background(Brush.linearGradient(listOf(brand.headerTop, brand.headerBottom))).padding(horizontal = 40.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            Modifier.fillMaxSize().background(Brush.linearGradient(listOf(brand.headerTop, brand.headerBottom))).padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.size(170.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("môj Rozpočet", style = MaterialTheme.typography.displaySmall, color = brand.onHeader)
-                Text(
-                    "Rodinný rozpočet, kalkulačky a sporenie.\nÚdaje zostávajú len vo vašom telefóne.",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = brand.onHeaderMuted,
-                )
+            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.size(180.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("môj Rozpočet", style = MaterialTheme.typography.displaySmall, color = brand.onHeader, maxLines = 1, softWrap = false)
+                Text("Rodinný rozpočet, sporenie a kalkulačky", style = MaterialTheme.typography.titleMedium, color = brand.onHeader)
+                Text("Údaje zostávajú len vo vašom telefóne", style = MaterialTheme.typography.bodyLarge, color = brand.onHeaderMuted)
             }
         }
     }
