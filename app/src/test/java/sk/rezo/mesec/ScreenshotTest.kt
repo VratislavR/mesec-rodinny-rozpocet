@@ -23,6 +23,7 @@ import sk.rezo.mesec.data.FundKind
 import sk.rezo.mesec.data.Goal
 import sk.rezo.mesec.data.Recurring
 import sk.rezo.mesec.data.index
+import sk.rezo.mesec.ui.CalculatorsScreen
 import sk.rezo.mesec.ui.FundsContent
 import sk.rezo.mesec.ui.InflationCalculator
 import sk.rezo.mesec.ui.LatteCalculator
@@ -48,8 +49,11 @@ import java.time.YearMonth
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], application = Application::class, qualifiers = "sk-rSK-w360dp-h800dp-xxhdpi")
-class ScreenshotTest {
+open class ScreenshotTest {
     @get:Rule val rule = createComposeRule()
+
+    /** StoreAssetsTest ukladá tie isté obrazovky v rozmere pre Google Play inam. */
+    protected open val outDir = "build/screenshots"
 
     private val month = YearMonth.of(2026, 12)
 
@@ -97,10 +101,10 @@ class ScreenshotTest {
         Recurring(3, 3500, Category.PILLAR3, 3, "DDS", month.plusMonths(1).index(), fundId = 2),
     )
 
-    private fun shoot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+    protected fun shoot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
         rule.setContent { MesecTheme(dark = dark) { content() } }
         rule.waitForIdle()
-        val dir = File("build/screenshots").apply { mkdirs() }
+        val dir = File(outDir).apply { mkdirs() }
         File(dir, "$name.png").outputStream().use {
             rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
@@ -145,4 +149,6 @@ class ScreenshotTest {
     @Test fun refinance() = shoot("13-refinancovanie") { RefinanceCalculator {} }
 
     @Test fun latte() = shoot("14-latte") { LatteCalculator {} }
+
+    @Test fun calculators() = shoot("15-kalkulacky") { CalculatorsScreen {} }
 }

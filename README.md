@@ -130,6 +130,8 @@ app/src/main/java/sk/rezo/mesec/
 Projekt zostavuje GitHub Actions (Gradle 9.9.3, Java 21): unit testy, lint, debug APK a kontrolné release zostavenie (R8). Hotové APK a náhľady obrazoviek si stiahnete z artefaktov behu.
 
 ### Vydanie pre Google Play
+Texty obchodu sú v [docs/store/listing-sk.md](docs/store/listing-sk.md), zásady ochrany súkromia na [GitHub Pages](https://vratislavr.github.io/mesec-rodinny-rozpocet/privacy/). Ikonu 512 × 512, hlavný obrázok 1024 × 500 a snímky v pomere 9:16 vytvorí `StoreAssetsTest` v artefakte `mesec-screenshots` (priečinok `store`).
+
 Po pridaní značky `v*` (napr. `v1.2.0`) CI zostaví **podpísaný AAB** pre Google Play, podpísané APK a `mapping.txt` (na čitateľné chyby v Play Console) a priloží ich k vydaniu na GitHube. Podpisuje upload kľúčom z tajomstiev repozitára, kľúč v repozitári nie je:
 
 | Tajomstvo | Obsah |
